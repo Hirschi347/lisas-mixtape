@@ -1,0 +1,143 @@
+{
+  "_hilfe": "Emilias Design. Alles hier darf geändert werden (Farben als #rrggbb oder rgba(...)). Fehlt ein Wert, nimmt die App den Standard. Bequemer geht's mit dem Design-Editor: npm run serve, dann http://localhost:8080/tools/design-editor.html",
+  "name": "Emilia",
+  "speicherName": "lisasMixtape",
+  "texte": {
+    "appName": "Lisas Mixtape",
+    "marke": [
+      "Lisas",
+      "Mixtape"
+    ],
+    "geschenkTitel": "Lisas Mixtape",
+    "geschenkText": "Frohe Weihnachten, Lisa! ♥",
+    "widmung": "Frohe Weihnachten, Lisa! ♥",
+    "neonOben": "Lisas",
+    "neonUnten": "Mixtape",
+    "rekorderMarke": [
+      "LISA",
+      "TONE",
+      "2000"
+    ],
+    "rekorderBildschirm": "LISA",
+    "kassettenRueckseite": "Lisas Mixtape",
+    "poster": [
+      "PLAY",
+      "IT LOUD",
+      "rewind · repeat"
+    ],
+    "polaroids": [
+      "Sommer",
+      "Konzert!",
+      "xoxo",
+      "Sternchen",
+      "Mixtapes",
+      "Weihnachten"
+    ],
+    "zettel": [
+      [
+        "Mixtape",
+        "für Lisa"
+      ],
+      [
+        "lauter",
+        "drehen!!"
+      ]
+    ]
+  },
+  "farben": {
+    "oberflaeche": {
+      "tinte": "#3b2350",
+      "nacht": "#2a1b3d",
+      "creme": "#fff6e8",
+      "pink": "#ff4fa3",
+      "rosa": "#ff9ec7",
+      "cyan": "#3ff0ff",
+      "gelb": "#fff36b",
+      "mint": "#9ff2d0",
+      "lavendel": "#c9b6ff",
+      "pfirsich": "#ffc8a2"
+    },
+    "raum": {
+      "bg": "#2a1838",
+      "pink": "#ff4fa3",
+      "cyan": "#3ff0ff",
+      "yellow": "#fff36b",
+      "rose": "#f6bdd3",
+      "mint": "#a6efd6",
+      "lav": "#cbb8ff",
+      "peach": "#ffc6a5",
+      "cream": "#fff1de",
+      "wood": "#d9a777",
+      "woodDark": "#a8714a",
+      "ink": "#3a2550"
+    },
+    "tapete": {
+      "grund": "#a77896",
+      "streifenHell": "#ad7f9c",
+      "streifenDunkel": "#a17290",
+      "herzen": "rgba(255,214,226,0.45)",
+      "sterne": "rgba(255,236,190,0.5)"
+    },
+    "rekorder": {
+      "cream": "#fff1de",
+      "mint": "#a6efd6",
+      "mintDark": "#6fd9b7",
+      "lav": "#c9b6ff",
+      "plum": "#4b3a63",
+      "pink": "#ff4fa3",
+      "cyan": "#3ff0ff",
+      "yellow": "#fff36b",
+      "peach": "#ffc2a1",
+      "ink": "#3a2550"
+    },
+    "tasten": {
+      "rew": "#9fe8ff",
+      "play": "#ff8cc6",
+      "ff": "#9fe8ff",
+      "stop": "#cdb8ff",
+      "pause": "#ffc49e"
+    },
+    "kassetten": {
+      "gehaeuse": [
+        "#ff9ec7",
+        "#ffc8a2",
+        "#fff3a8",
+        "#9ff2d0",
+        "#a8e6ff",
+        "#c9b6ff",
+        "#fffaf2",
+        "#2b2238",
+        "#ff4fa3",
+        "#3ff0ff",
+        "#b6ff5c",
+        "#ff7b54"
+      ],
+      "etikett": [
+        "#fff6e0",
+        "#ffffff",
+        "#ffe1f0",
+        "#e3fff3",
+        "#fff7b0",
+        "#e6ddff"
+      ],
+      "perlen": [
+        "#ff4fa3",
+        "#ff9ec7",
+        "#3ff0ff",
+        "#fff36b",
+        "#9ff2d0",
+        "#c9b6ff",
+        "#ffffff",
+        "#ff7b54",
+        "#b6ff5c",
+        "#2b2238"
+      ],
+      "etikettStreifen": [
+        "#ff4fa3",
+        "#ff9a5c",
+        "#fff36b",
+        "#3ff0ff"
+      ]
+    }
+  }
+}

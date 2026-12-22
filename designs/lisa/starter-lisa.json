@@ -1,0 +1,419 @@
+{
+ "_hinweis": "Lisas Startkassetten, exportiert aus der App. Diese Datei nach designs/lisa/starter-lisa.json kopieren und dort die alte ersetzen (ANLEITUNG.md, Abschnitt 1b).",
+ "app": "lisas-mixtape",
+ "design": "lisa",
+ "version": 1,
+ "exportedAt": "2026-12-22T18:48:26.574Z",
+ "cassettes": [
+  {
+   "id": "lisa-1",
+   "title": "Enter Sandman – Metallica",
+   "url": "https://www.youtube.com/watch?v=CD-E-LDc384",
+   "videoId": "CD-E-LDc384",
+   "shellType": "solid",
+   "shellColor": "#26364a",
+   "labelColor": "#186061",
+   "labelText": "Meddel Leude",
+   "labelFont": "scrawl",
+   "labelStyle": "silber",
+   "labelImage": "",
+   "labelPhoto": "",
+   "labelBasis": {
+    "labelColor": "#e6dcc6",
+    "labelFont": "stencil"
+   },
+   "stickers": [
+    {
+     "type": "gaffa",
+     "u": 0.8307,
+     "v": 0.8643,
+     "rot": 0.908,
+     "scale": 1
+    },
+    {
+     "type": "holoblitz",
+     "u": 0.1152,
+     "v": 0.2548,
+     "rot": 0.249,
+     "scale": 1
+    },
+    {
+     "type": "spiralstern",
+     "u": 0.8535,
+     "v": 0.2778,
+     "rot": 0.266,
+     "scale": 0.75
+    }
+   ],
+   "charm": {
+    "enabled": true,
+    "beads": [
+     {
+      "c": "#1d1b1f",
+      "s": "round",
+      "m": "glossy"
+     },
+     {
+      "c": "#d9d9de",
+      "s": "letter",
+      "m": "metal",
+      "l": "L"
+     },
+     {
+      "c": "#d9d9de",
+      "s": "letter",
+      "m": "metal",
+      "l": "I"
+     },
+     {
+      "c": "#d9d9de",
+      "s": "letter",
+      "m": "metal",
+      "l": "S"
+     },
+     {
+      "c": "#d9d9de",
+      "s": "letter",
+      "m": "metal",
+      "l": "A"
+     },
+     {
+      "c": "#8e2f2b",
+      "s": "round",
+      "m": "matte"
+     }
+    ],
+    "pendant": "pick",
+    "pendantLetter": ""
+   },
+   "createdAt": 1797877044073
+  },
+  {
+   "id": "lisa-2",
+   "title": "Chop Suey! – System of a Down",
+   "url": "https://www.youtube.com/watch?v=CSvFpBOe8eY",
+   "videoId": "CSvFpBOe8eY",
+   "shellType": "clear",
+   "shellColor": "#4a4a52",
+   "labelColor": "#e6cb92",
+   "labelText": "wake up!!",
+   "labelFont": "marker",
+   "labelStyle": "krepp",
+   "labelImage": "",
+   "labelPhoto": "foto",
+   "labelBasis": {
+    "labelColor": "#c9b48a",
+    "labelFont": "marker"
+   },
+   "stickers": [
+    {
+     "type": "eye",
+     "u": 0.08,
+     "v": 0.86,
+     "rot": -0.15,
+     "scale": 0.78
+    },
+    {
+     "type": "nope",
+     "u": 0.9098,
+     "v": 0.4719,
+     "rot": -0.2,
+     "scale": 0.72
+    },
+    {
+     "type": "vinyl",
+     "u": 0.1181,
+     "v": 0.1921,
+     "rot": 0.333,
+     "scale": 0.85
+    },
+    {
+     "type": "blitzgold",
+     "u": 0.7264,
+     "v": 0.8492,
+     "rot": 0.209,
+     "scale": 0.5
+    },
+    {
+     "type": "schwarzstern",
+     "u": 0.0867,
+     "v": 0.4433,
+     "rot": -0.209,
+     "scale": 0.65
+    },
+    {
+     "type": "metalnadel",
+     "u": 0.9071,
+     "v": 0.3714,
+     "rot": -0.332,
+     "scale": 0.55
+    },
+    {
+     "type": "krepp",
+     "u": 0.9257,
+     "v": 0.8648,
+     "rot": 0.908,
+     "scale": 0.55
+    },
+    {
+     "type": "nahtrockon",
+     "u": 0.1918,
+     "v": 0.9166,
+     "rot": 0.184,
+     "scale": 0.55
+    }
+   ],
+   "charm": {
+    "enabled": false,
+    "beads": [],
+    "pendant": "none",
+    "pendantLetter": ""
+   },
+   "createdAt": 1797877044074
+  },
+  {
+   "id": "lisa-3",
+   "title": "Duality – Slipknot",
+   "url": "https://www.youtube.com/watch?v=6fVE8kSM43I",
+   "videoId": "6fVE8kSM43I",
+   "shellType": "solid",
+   "shellColor": "#8e2f2b",
+   "labelColor": "#f3dcab",
+   "labelText": "DUALITY",
+   "labelFont": "stencil",
+   "labelStyle": "ticket",
+   "labelImage": "",
+   "labelPhoto": "",
+   "labelBasis": {
+    "labelColor": "#1d1b1f",
+    "labelFont": "stencil"
+   },
+   "stickers": [
+    {
+     "type": "web",
+     "u": 0.07,
+     "v": 0.86,
+     "rot": 0.1,
+     "scale": 0.82
+    },
+    {
+     "type": "chain",
+     "u": 0.92,
+     "v": 0.85,
+     "rot": -0.3,
+     "scale": 0.8
+    },
+    {
+     "type": "safetypin",
+     "u": 0.85,
+     "v": 0.21,
+     "rot": 0.4,
+     "scale": 0.75
+    },
+    {
+     "type": "schwarzstern",
+     "u": 0.0847,
+     "v": 0.2484,
+     "rot": -0.265,
+     "scale": 0.75
+    },
+    {
+     "type": "sternstreifen",
+     "u": 0.1926,
+     "v": 0.3099,
+     "rot": 0.204,
+     "scale": 0.85
+    }
+   ],
+   "charm": {
+    "enabled": true,
+    "beads": [
+     {
+      "c": "#1d1b1f",
+      "s": "cube",
+      "m": "matte"
+     },
+     {
+      "c": "#c9962b",
+      "s": "star",
+      "m": "metal"
+     },
+     {
+      "c": "#c44a3a",
+      "s": "round",
+      "m": "clear"
+     },
+     {
+      "c": "#3a3a40",
+      "s": "cube",
+      "m": "metal"
+     },
+     {
+      "c": "#c44a3a",
+      "s": "round",
+      "m": "clear"
+     }
+    ],
+    "pendant": "bolt",
+    "pendantLetter": ""
+   },
+   "createdAt": 1797877044075
+  },
+  {
+   "id": "lisa-4",
+   "title": "Blind – Korn",
+   "url": "https://www.youtube.com/watch?v=SGK00Q7xx-s",
+   "videoId": "SGK00Q7xx-s",
+   "shellType": "clear",
+   "shellColor": "#eef3f6",
+   "labelColor": "#eeeeea",
+   "labelText": "are you ready?!",
+   "labelFont": "stencil",
+   "labelStyle": "kopie",
+   "labelImage": "",
+   "labelPhoto": "",
+   "labelBasis": {
+    "labelColor": "#d9c9a3",
+    "labelFont": "scrawl"
+   },
+   "stickers": [
+    {
+     "type": "loud",
+     "u": 0.9,
+     "v": 0.86,
+     "rot": 0.12,
+     "scale": 0.85
+    },
+    {
+     "type": "flame",
+     "u": 0.87,
+     "v": 0.2,
+     "rot": -0.1,
+     "scale": 0.72
+    },
+    {
+     "type": "blitzgold",
+     "u": 0.1135,
+     "v": 0.858,
+     "rot": 0.329,
+     "scale": 0.85
+    }
+   ],
+   "charm": {
+    "enabled": false,
+    "beads": [],
+    "pendant": "none",
+    "pendantLetter": ""
+   },
+   "createdAt": 1797877044076
+  },
+  {
+   "id": "lisa-5",
+   "title": "In Bloom – Nirvana",
+   "url": "https://www.youtube.com/watch?v=PbgKEjNBHqM",
+   "videoId": "PbgKEjNBHqM",
+   "shellType": "solid",
+   "shellColor": "#355187",
+   "labelColor": "#84c1ed",
+   "labelText": "in bloom",
+   "labelFont": "",
+   "labelStyle": "liniert",
+   "labelImage": "",
+   "labelPhoto": "",
+   "labelBasis": {
+    "labelColor": "#f2ecdf",
+    "labelFont": "typewriter"
+   },
+   "stickers": [
+    {
+     "type": "butterfly",
+     "u": 0.3665,
+     "v": 0.4951,
+     "rot": -0.25,
+     "scale": 0.72
+    },
+    {
+     "type": "silberstern",
+     "u": 0.8639,
+     "v": 0.2349,
+     "rot": -0.454,
+     "scale": 1
+    },
+    {
+     "type": "barcode",
+     "u": 0.069,
+     "v": 0.2661,
+     "rot": -0.205,
+     "scale": 0.55
+    },
+    {
+     "type": "holostern",
+     "u": 0.9125,
+     "v": 0.1341,
+     "rot": 0.035,
+     "scale": 0.55
+    },
+    {
+     "type": "falterholo",
+     "u": 0.8621,
+     "v": 0.8184,
+     "rot": 0.436,
+     "scale": 0.7
+    }
+   ],
+   "charm": {
+    "enabled": true,
+    "beads": [
+     {
+      "c": "#4a4a52",
+      "s": "star",
+      "m": "clear"
+     },
+     {
+      "c": "#7fc8ff",
+      "s": "letter",
+      "m": "clear",
+      "l": "N"
+     },
+     {
+      "c": "#7fc8ff",
+      "s": "letter",
+      "m": "clear",
+      "l": "R"
+     },
+     {
+      "c": "#7fc8ff",
+      "s": "letter",
+      "m": "clear",
+      "l": "V"
+     },
+     {
+      "c": "#7fc8ff",
+      "s": "letter",
+      "m": "clear",
+      "l": "N"
+     },
+     {
+      "c": "#7fc8ff",
+      "s": "letter",
+      "m": "clear",
+      "l": "A"
+     },
+     {
+      "c": "#7fc8ff",
+      "s": "star",
+      "m": "clear"
+     },
+     {
+      "c": "#1d1b22",
+      "s": "round",
+      "m": "glossy"
+     }
+    ],
+    "pendant": "moon",
+    "pendantLetter": ""
+   },
+   "createdAt": 1797877044077
+  }
+ ]
+}

@@ -1,0 +1,69 @@
+{
+  "polaroids": [
+    {
+      "datei": "polaroid-6.jpg",
+      "w": 813,
+      "h": 819,
+      "v": "25ae925da3",
+      "q": "21f3399151"
+    },
+    {
+      "datei": "polaroid-7.jpg",
+      "w": 736,
+      "h": 770,
+      "v": "2cdee43d5e",
+      "q": "6f1c285ced"
+    },
+    {
+      "datei": "polaroid-8.jpg",
+      "w": 676,
+      "h": 675,
+      "v": "0057adff64",
+      "q": "0887e5af5d"
+    },
+    {
+      "datei": "polaroid-9.jpg",
+      "w": 1024,
+      "h": 1024,
+      "v": "f13af870ad",
+      "q": "522b8e4216"
+    }
+  ],
+  "poster": [
+    {
+      "datei": "poster-1.jpg",
+      "w": 576,
+      "h": 1024,
+      "v": "8400281fea",
+      "q": "c127264f16"
+    },
+    {
+      "datei": "poster-2.jpg",
+      "w": 600,
+      "h": 900,
+      "v": "a5f9d917a7",
+      "q": "8688536f9b"
+    },
+    {
+      "datei": "poster-3.jpg",
+      "w": 819,
+      "h": 1024,
+      "v": "501fd465be",
+      "q": "b744fa7445"
+    },
+    {
+      "datei": "poster-4.jpg",
+      "w": 383,
+      "h": 511,
+      "v": "f55fa524e1",
+      "q": "b5952fd7e5"
+    },
+    {
+      "datei": "poster-5.jpg",
+      "w": 673,
+      "h": 1024,
+      "v": "d63de35f67",
+      "q": "ce3dead21a"
+    }
+  ]
+}

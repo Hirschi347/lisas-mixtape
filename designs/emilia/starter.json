@@ -1,0 +1,151 @@
+{
+  "_hinweis": "Hier stehen die Startkassetten dieses Designs (Anleitung: ANLEITUNG.md, Abschnitt 1). Für einen neuen Song einen Block von { bis } kopieren, eine NEUE eindeutige id vergeben (z. B. starter-5), den YouTube-Link bei url einfügen und title/labelText anpassen. Farben als #rrggbb. Sticker-Typen: star, heart, bolt, flower, smiley, rainbow, cloud, moon, cherry, mushroom, crown, note, snowflake, tree, kiss, sparkle, candy, gift, tape (u/v = Position 0..1 auf der Vorderseite, u von links, v von unten). Jede id wird nur einmal eingefügt – was Lisa löscht, kommt nicht wieder. Wichtig: gültiges JSON (Kommas zwischen den Blöcken, keins nach dem letzten).",
+  "cassettes": [
+    {
+      "id": "starter-1",
+      "title": "Last Christmas – Wham!",
+      "url": "https://www.youtube.com/watch?v=E8gmARGvPlI",
+      "shellColor": "#ff9ec7",
+      "labelColor": "#fff6e0",
+      "labelText": "Für Lisa ♥",
+      "stickers": [
+        {
+          "type": "snowflake",
+          "u": 0.065,
+          "v": 0.86,
+          "rot": 0.2,
+          "scale": 0.85
+        },
+        {
+          "type": "tree",
+          "u": 0.935,
+          "v": 0.86,
+          "rot": -0.15,
+          "scale": 0.85
+        },
+        {
+          "type": "heart",
+          "u": 0.84,
+          "v": 0.2,
+          "rot": 0.3,
+          "scale": 0.8
+        }
+      ],
+      "charm": {
+        "enabled": true,
+        "beads": [
+          "#ff6fb5",
+          "#ffffff",
+          "#7df9ff",
+          "#fff36b",
+          "#ff6fb5"
+        ]
+      }
+    },
+    {
+      "id": "starter-2",
+      "title": "Take On Me – a-ha",
+      "url": "https://youtu.be/djV11Xbc914",
+      "shellColor": "#7df9ff",
+      "labelColor": "#fffbe8",
+      "labelText": "WG-Küchen-Disco",
+      "stickers": [
+        {
+          "type": "bolt",
+          "u": 0.065,
+          "v": 0.86,
+          "rot": -0.3,
+          "scale": 0.85
+        },
+        {
+          "type": "star",
+          "u": 0.935,
+          "v": 0.86,
+          "rot": 0.4,
+          "scale": 0.85
+        },
+        {
+          "type": "note",
+          "u": 0.86,
+          "v": 0.22,
+          "rot": 0.1,
+          "scale": 0.9
+        }
+      ],
+      "charm": {
+        "enabled": false,
+        "beads": []
+      }
+    },
+    {
+      "id": "starter-3",
+      "title": "Walking On Sunshine – Katrina & The Waves",
+      "url": "https://www.youtube.com/watch?v=iPUmE-tne5U",
+      "shellColor": "#fff36b",
+      "labelColor": "#ffffff",
+      "labelText": "Sonntagslaune",
+      "stickers": [
+        {
+          "type": "rainbow",
+          "u": 0.065,
+          "v": 0.86,
+          "rot": -0.1,
+          "scale": 0.85
+        },
+        {
+          "type": "smiley",
+          "u": 0.935,
+          "v": 0.86,
+          "rot": 0.25,
+          "scale": 0.85
+        },
+        {
+          "type": "flower",
+          "u": 0.12,
+          "v": 0.2,
+          "rot": 0.5,
+          "scale": 0.8
+        }
+      ],
+      "charm": {
+        "enabled": false,
+        "beads": []
+      }
+    },
+    {
+      "id": "starter-4",
+      "title": "Girls Just Want To Have Fun – Cyndi Lauper",
+      "url": "https://www.youtube.com/watch?v=PIb6AZdTr-A",
+      "shellColor": "#c9a7ff",
+      "labelColor": "#ffe8f3",
+      "labelText": "Mädelsabend ✨",
+      "stickers": [
+        {
+          "type": "crown",
+          "u": 0.065,
+          "v": 0.86,
+          "rot": -0.2,
+          "scale": 0.85
+        },
+        {
+          "type": "sparkle",
+          "u": 0.935,
+          "v": 0.86,
+          "rot": 0.1,
+          "scale": 0.85
+        },
+        {
+          "type": "cherry",
+          "u": 0.86,
+          "v": 0.2,
+          "rot": -0.3,
+          "scale": 0.9
+        }
+      ],
+      "charm": {
+        "enabled": false,
+        "beads": []
+      }
+    }
+  ]
+}

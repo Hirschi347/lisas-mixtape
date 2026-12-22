@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>Lisas Mixtape</title>
+  <meta name="description" content="Lisas Kassetten-Sammelalbum: Kassetten gestalten, ins Regal stellen und im Rekorder abspielen.">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="theme-color" content="#131214">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Mixtape">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="preload" href="fonts/fredoka-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/permanent-marker-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/style.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three/three.module.js",
+        "three/addons/": "./vendor/three/addons/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="app">
+    <canvas id="scene" aria-label="3D-Zimmer mit Kassettenregal und Rekorder"></canvas>
+
+    <!-- YouTube-Player: sitzt im Bildschirm des Rekorders (Plan B, siehe ENTSCHEIDUNGEN.md) -->
+    <div id="yt-wrap" class="yt-hidden" aria-label="Bildschirm des Rekorders">
+      <div id="yt-player"></div>
+      <div id="yt-glass" aria-hidden="true"></div>
+      <div id="yt-titleguard" aria-hidden="true"></div>
+      <div id="yt-taphint" aria-hidden="true">▶ aufs Bild tippen</div>
+      <div id="yt-error" role="status"><b>📺 Kein Empfang</b><span>Dieser Song lässt sich hier nicht abspielen – nimm einen anderen Link.</span></div>
+    </div>
+
+    <header id="topbar">
+      <!-- Navigation: in der Rekorder-Ansicht zurück zum Regal (ersetzt die alte untere Leiste) -->
+      <button id="nav-shelf" class="nav-btn nav-corner" aria-label="Zum Regal" title="Zum Regal">
+        <svg viewBox="0 0 48 48" aria-hidden="true" class="nav-ico">
+          <rect class="ico-fill" x="5" y="4" width="38" height="40" rx="3"/>
+          <path class="ico-line" d="M5 7a3 3 0 0 1 3-3h32a3 3 0 0 1 3 3v37M5 7v37M5 17.5h38M5 31h38"/>
+          <g class="ico-tape"><rect x="9" y="8.5" width="13" height="8" rx="1.5"/><rect x="25" y="8.5" width="13" height="8" rx="1.5"/><rect x="9" y="22" width="13" height="8" rx="1.5"/><rect x="27" y="21.5" width="13" height="8" rx="1.5" transform="rotate(8 33 25.5)"/><rect x="9" y="35.5" width="13" height="8" rx="1.5"/></g>
+          <g class="ico-dot"><circle cx="13" cy="12.5" r="1.4"/><circle cx="18" cy="12.5" r="1.4"/><circle cx="29" cy="12.5" r="1.4"/><circle cx="34" cy="12.5" r="1.4"/><circle cx="13" cy="26" r="1.4"/><circle cx="18" cy="26" r="1.4"/><circle cx="13" cy="39.5" r="1.4"/><circle cx="18" cy="39.5" r="1.4"/></g>
+        </svg>
+      </button>
+      <div class="brand"><span class="brand-tape" aria-hidden="true">▭</span> Lisas <b>Mixtape</b></div>
+      <button id="btn-settings" class="icon-btn" aria-label="Einstellungen"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M20.0 9.0 L20.4 3.3 L27.6 3.3 L28.0 9.0 L31.8 10.6 L36.1 6.9 L41.1 11.9 L37.4 16.2 L39.0 20.0 L44.7 20.4 L44.7 27.6 L39.0 28.0 L37.4 31.8 L41.1 36.1 L36.1 41.1 L31.8 37.4 L28.0 39.0 L27.6 44.7 L20.4 44.7 L20.0 39.0 L16.2 37.4 L11.9 41.1 L6.9 36.1 L10.6 31.8 L9.0 28.0 L3.3 27.6 L3.3 20.4 L9.0 20.0 L10.6 16.2 L6.9 11.9 L11.9 6.9 L16.2 10.6Z M24 17.5a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0 -13Z"/></svg></button>
+    </header>
+    <p id="hint" role="status" aria-live="polite"></p>
+
+    <!-- Kassette in der Hand -->
+    <section id="hand-panel" class="sheet hidden" aria-label="Kassette">
+      <h2 id="hand-title">Kassette</h2>
+      <div class="btn-row">
+        <button id="hand-play" class="btn btn-primary">▶ In den Rekorder</button>
+      </div>
+      <div class="btn-row">
+        <button id="hand-stack" class="btn">＋ Auf den Stapel</button>
+        <button id="hand-edit" class="btn">✎ Bearbeiten</button>
+        <button id="hand-delete" class="btn btn-danger" aria-label="Löschen">🗑</button>
+      </div>
+      <button id="hand-back" class="btn btn-ghost">Zurück ins Regal</button>
+    </section>
+
+    <!-- Rekorder-Bedienung + Stapel -->
+    <section id="deck-panel" class="hidden" aria-label="Rekorder">
+      <div class="now">
+        <span id="now-title">Keine Kassette drin</span>
+        <span id="now-time">0:00</span>
+      </div>
+      <div class="progress" aria-hidden="true"><div id="now-bar"></div></div>
+      <div class="deck-keys">
+        <button class="key" data-key="rew" aria-label="Zurückspulen">◀◀</button>
+        <button class="key key-play" data-key="play" aria-label="Abspielen">▶</button>
+        <button class="key" data-key="ff" aria-label="Vorspulen">▶▶</button>
+        <button class="key" data-key="pause" aria-label="Pause">❚❚</button>
+        <button class="key key-stop" data-key="stop" aria-label="Stopp oder Auswerfen">■ ⏏</button>
+      </div>
+      <div class="stack-row">
+        <span class="stack-label">Stapel</span>
+        <div id="stack-list" class="stack-list"></div>
+        <button id="stack-add" class="chip chip-add">＋ Kassetten</button>
+      </div>
+    </section>
+
+    <!-- Gestalten -->
+    <section id="studio-panel" class="hidden" aria-label="Kassette gestalten">
+      <div class="tabs" role="tablist">
+        <button class="tab active" data-tab="color" role="tab">Gehäuse</button>
+        <button class="tab" data-tab="sticker" role="tab">Sticker</button>
+        <button class="tab" data-tab="label" role="tab">Etikett</button>
+        <button class="tab" data-tab="charm" role="tab">Perlen</button>
+      </div>
+
+      <!-- Gehäuse: farbig oder durchsichtig, Etikettfarbe -->
+      <div class="tab-body" data-body="color">
+        <div id="shell-type" class="seg" role="radiogroup" aria-label="Gehäuse-Art"></div>
+        <div class="field-label" id="shell-label">Farbe</div>
+        <div id="shell-swatches" class="swatches"></div>
+        <div class="field-label">Etikettfarbe</div>
+        <div id="label-swatches" class="swatches"></div>
+      </div>
+
+      <!-- Sticker: Kategorien, Kleben / Bearbeiten -->
+      <div class="tab-body hidden" data-body="sticker">
+        <div class="sticker-top">
+          <div id="sticker-mode" class="seg seg-small" role="radiogroup" aria-label="Sticker-Modus">
+            <button type="button" data-mode="place" aria-pressed="true">Kleben</button>
+            <button type="button" data-mode="edit" aria-pressed="false">Bearbeiten</button>
+          </div>
+          <button id="sticker-undo" class="btn btn-small" aria-label="Letzten Sticker abziehen">↶</button>
+        </div>
+        <div id="sticker-place">
+          <div id="sticker-cats" class="cat-tabs" role="tablist" aria-label="Sticker-Kategorien"></div>
+          <div id="sticker-grid" class="sticker-grid"></div>
+          <label class="mini-field">Größe <input id="sticker-size" type="range" min="0.5" max="1.8" step="0.05" value="1"></label>
+        </div>
+        <div id="sticker-edit" class="hidden">
+          <p id="sel-info" class="sel-info">Tippe auf einen Sticker auf der Kassette</p>
+          <div id="sel-tools" class="sel-tools">
+            <label class="mini-field">Drehen <input id="sel-rot" type="range" min="-180" max="180" step="1" value="0"></label>
+            <label class="mini-field">Größe <input id="sel-scale" type="range" min="0.4" max="2.2" step="0.05" value="1"></label>
+            <div class="btn-row small">
+              <button id="sel-front" class="btn btn-small">⇧ Nach vorne</button>
+              <button id="sel-remove" class="btn btn-small btn-warn">✕ Entfernen</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Etikett: Text, Schrift, Bild, Titel, Link -->
+      <div class="tab-body hidden" data-body="label">
+        <label class="field">Beschriftung
+          <input id="label-text" type="text" maxlength="40" placeholder="z. B. Für Lisa ♥" autocomplete="off">
+        </label>
+        <div class="field-label">Vorlage</div>
+        <div id="label-styles" class="style-row" role="radiogroup" aria-label="Etikett-Vorlage"></div>
+        <div class="field-label">Schrift</div>
+        <div id="label-fonts" class="font-row" role="radiogroup" aria-label="Etikettschrift"></div>
+        <div class="field-label">Bild aufs Etikett</div>
+        <div class="img-row" data-img="labelImage">
+          <img class="img-thumb" alt="" hidden>
+          <label class="btn btn-small file-btn img-add"><span class="img-add-txt">🖼 Bild einfügen</span><input id="label-image-input" type="file" accept="image/png,image/jpeg,image/webp,image/heic,image/*" hidden></label>
+          <button class="btn btn-small img-remove" type="button" hidden>Entfernen</button>
+        </div>
+        <div id="label-photo-row" class="hidden">
+          <div class="field-label">Schrift auf dem Bild</div>
+          <div id="label-photo" class="seg seg-small" role="radiogroup" aria-label="Schrift auf dem Bild">
+            <button type="button" data-photo="foto">Nur Foto</button>
+            <button type="button" data-photo="schrift">Foto + Schrift</button>
+            <button type="button" data-photo="">Mit Streifen</button>
+          </div>
+        </div>
+        <label class="field">Songtitel
+          <input id="edit-title" type="text" maxlength="80" autocomplete="off">
+        </label>
+        <label class="field">YouTube-Link
+          <input id="edit-url" type="url" inputmode="url" autocomplete="off">
+        </label>
+      </div>
+
+      <!-- Perlen-Anhänger -->
+      <div class="tab-body hidden" data-body="charm">
+        <label class="switch-row"><input id="charm-on" type="checkbox"> <span>Perlen-Anhänger dranhängen</span></label>
+        <div class="bead-bar">
+          <div id="bead-preview" class="bead-preview" aria-label="Perlen auf der Schnur"></div>
+          <span id="bead-count" class="bead-count">0/10</span>
+          <button id="bead-pop" class="btn btn-small" aria-label="Letzte Perle abnehmen">↶</button>
+          <button id="bead-clear" class="btn btn-small">Alle ab</button>
+        </div>
+        <div class="field-label">Form</div>
+        <div id="bead-shapes" class="seg seg-small seg-wrap" role="radiogroup" aria-label="Perlenform"></div>
+        <div id="bead-letter-row" class="letter-row hidden">
+          <input id="bead-letters" type="text" maxlength="10" placeholder="Name, z. B. LISA" autocomplete="off" autocapitalize="characters" spellcheck="false">
+          <button id="bead-letters-add" class="btn btn-small btn-primary">Auffädeln</button>
+        </div>
+        <div class="field-label" id="bead-presets-label">Perle antippen = auffädeln</div>
+        <div id="bead-presets" class="bead-presets"></div>
+        <div class="field-label">Anhänger am Ende</div>
+        <div id="pendants" class="pendant-row" role="radiogroup" aria-label="Anhänger"></div>
+        <div id="pendant-letter-row" class="letter-row hidden">
+          <label class="mini-field">Buchstabe <input id="pendant-letter" type="text" maxlength="1" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+        </div>
+      </div>
+      <div class="btn-row studio-actions">
+        <button id="studio-cancel" class="btn btn-ghost">Abbrechen</button>
+        <button id="studio-done" class="btn btn-primary">Fertig ✓</button>
+      </div>
+    </section>
+
+    <!-- Navigation: in der Regal-Ansicht runder Knopf zum Rekorder (ersetzt die alte untere Leiste) -->
+    <button id="nav-desk" class="nav-btn nav-round" aria-label="Zum Rekorder" title="Zum Rekorder">
+      <svg viewBox="0 0 48 48" aria-hidden="true" class="nav-ico">
+        <path class="ico-line" d="M14 13V9.5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2V13M37 13l4-8"/>
+        <rect class="ico-fill" x="3.5" y="13" width="41" height="27" rx="5"/>
+        <rect class="ico-line" x="3.5" y="13" width="41" height="27" rx="5"/>
+        <circle class="ico-tape" cx="12.5" cy="28" r="6.5"/><circle class="ico-dot" cx="12.5" cy="28" r="2.2"/>
+        <circle class="ico-tape" cx="35.5" cy="28" r="6.5"/><circle class="ico-dot" cx="35.5" cy="28" r="2.2"/>
+        <rect class="ico-tape" x="19" y="22" width="10" height="9" rx="1.5"/>
+        <circle class="ico-dot" cx="22" cy="26.5" r="1.2"/><circle class="ico-dot" cx="26" cy="26.5" r="1.2"/>
+        <path class="ico-line thin" d="M19.5 17h2M23 17h2M26.5 17h2M20 35h8"/>
+      </svg>
+    </button>
+
+    <!-- Regalteile: Punkte zeigen die Seite, Pfeile nur mit Maus (am Handy wird gewischt) -->
+    <nav id="shelf-pages" class="hidden" aria-label="Regalteile">
+      <button type="button" class="page-arrow" data-dir="-1" aria-label="Vorheriges Regalteil">‹</button>
+      <div id="page-dots"></div>
+      <button type="button" class="page-arrow" data-dir="1" aria-label="Nächstes Regalteil">›</button>
+    </nav>
+
+    <!-- Neue Kassette -->
+    <div id="dlg-new" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="new-h">
+      <div class="modal-card">
+        <h2 id="new-h">Neue Kassette bespielen</h2>
+        <label class="field">YouTube-Link
+          <input id="new-url" type="url" inputmode="url" placeholder="https://youtu.be/…" autocomplete="off">
+        </label>
+        <p id="new-status" class="status"></p>
+        <label class="field">Songtitel
+          <input id="new-title" type="text" maxlength="80" placeholder="wird automatisch geholt …" autocomplete="off">
+        </label>
+        <div class="btn-row">
+          <button id="new-cancel" class="btn btn-ghost">Abbrechen</button>
+          <button id="new-go" class="btn btn-primary">Gestalten →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Rückfrage -->
+    <div id="dlg-confirm" class="modal hidden" role="alertdialog" aria-modal="true" aria-labelledby="confirm-h">
+      <div class="modal-card">
+        <h2 id="confirm-h">Wirklich?</h2>
+        <p id="confirm-text"></p>
+        <div class="btn-row">
+          <button id="confirm-no" class="btn btn-ghost">Nein, behalten</button>
+          <button id="confirm-yes" class="btn btn-danger">Ja, löschen</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stapel befüllen -->
+    <div id="dlg-pick" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="pick-h">
+      <div class="modal-card">
+        <h2 id="pick-h">Auf den Stapel legen</h2>
+        <p class="status">Tippe Kassetten an – sie werden der Reihe nach gespielt.</p>
+        <div id="pick-list" class="pick-list"></div>
+        <div class="btn-row">
+          <button id="pick-clear" class="btn btn-ghost">Stapel leeren</button>
+          <button id="pick-done" class="btn btn-primary">Fertig</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Einstellungen -->
+    <div id="dlg-settings" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="set-h">
+      <div class="modal-card">
+        <h2 id="set-h">Einstellungen</h2>
+        <label class="switch-row"><input id="noise-on" type="checkbox" checked> <span>Kassettenrauschen &amp; Knistern</span></label>
+        <label class="field">Rauschen
+          <input id="noise-level" type="range" min="0" max="1" step="0.01" value="0.25">
+        </label>
+        <label class="switch-row"><input id="grain-on" type="checkbox" checked> <span>Bildrauschen (90er-Look)</span></label>
+        <label class="field">Körnung
+          <input id="grain-level" type="range" min="0" max="1" step="0.01" value="0.25">
+        </label>
+        <div class="field-label">Sicherung (z. B. vom Handy aufs iPad)</div>
+        <div class="btn-row small">
+          <button id="backup-save" class="btn btn-small">⬇ Sicherung speichern</button>
+          <label class="btn btn-small file-btn">⬆ Sicherung laden<input id="backup-load" type="file" accept=".json,application/json" hidden></label>
+        </div>
+        <!-- TODO VOR UEBERGABE: Entwickler-Schalter „Design“. Wird nur gefüllt, solange FESTES_DESIGN in js/design.js null ist. -->
+        <div id="dev-design-slot"></div>
+        <p id="dedication" class="dedication">Frohe Weihnachten, Lisa! ♥</p>
+        <div class="btn-row">
+          <button id="set-done" class="btn btn-primary">Schließen</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Geschenk-Start -->
+    <div id="gift" class="gift">
+      <div class="gift-card">
+        <div class="gift-tape" aria-hidden="true">
+          <div class="reel"></div><div class="reel"></div>
+        </div>
+        <h1>Lisas Mixtape</h1>
+        <p id="gift-text">Ein Geschenk für dich ♥</p>
+        <button id="gift-open" class="btn btn-primary btn-big" disabled>Lädt …</button>
+      </div>
+    </div>
+
+    <div id="toast" role="status" aria-live="polite"></div>
+
+    <!-- Bildrauschen über allem (auch Dialogen); nimmt keine Fingertipps an -->
+    <div id="grain" class="aus" aria-hidden="true"><div class="grain-korn"></div></div>
+  </div>
+
+  <noscript>Bitte JavaScript einschalten – sonst bleibt das Mixtape stumm.</noscript>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

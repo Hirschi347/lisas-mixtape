@@ -1,0 +1,155 @@
+{
+  "_hilfe": "Lisas Design: gemütliches 90er-Zimmer am Abend mit goldenem Licht, Retro, Grunge & Metal. Farben als #rrggbb oder rgba(...). Fehlt ein Wert, nimmt die App den Standard aus dem Code. Felder, die mit _ anfangen, sind nur Erklärungen.",
+  "name": "Lisa",
+  "speicherName": "mixtape-lisa",
+  "starterDatei": "starter-lisa.json",
+  "stil": {
+    "_hilfe": "raum: 'grunge' schaltet den 90er-Look an (Wand, Licht, Deko, Poster, Kassetten- und Rekorder-Stil). etikettSchrift: Standard-Schrift auf neuen Etiketten (marker, typewriter, stencil, scrawl, round). kassettenMarke: erfundene Marke auf den Kassetten – bitte keine echte Marke. bandPoster: bis zu 8 Namen für die selbstgemachten Poster. Eigene Poster (eigene-bilder/poster-*) bekommen zuerst die besten Plätze, die Bandposter hängen in dieser Reihenfolge auf den übrigen.",
+    "raum": "grunge",
+    "etikettSchrift": "typewriter",
+    "kassettenMarke": "STATIC 90",
+    "bandPoster": ["System of a Down", "My Chemical Romance", "Deftones", "Red Hot Chili Peppers", "Nirvana", "Metallica", "Slipknot", "Korn"]
+  },
+  "schriften": {
+    "ui": "\"Special Elite\", \"Fredoka\", monospace",
+    "titel": "\"Stardos Stencil\", \"Special Elite\", sans-serif"
+  },
+  "texte": {
+    "_hilfe": "neonUnten leer = nur ein Wort auf dem Neon-Schild. polaroids = Beschriftung der gezeichneten Motive, eigenePolaroids = Beschriftung der eigenen Fotos (polaroid-1, polaroid-2 …), leer = ohne Schrift.",
+    "appName": "Lisas Mixtape",
+    "marke": ["Lisas", "Mixtape"],
+    "geschenkTitel": "Lisas Mixtape",
+    "geschenkText": "Frohe Weihnachten, Lisa. Are you ready?",
+    "widmung": "Frohe Weihnachten, Lisa!",
+    "neonOben": "RHCP",
+    "neonUnten": "",
+    "rekorderMarke": ["RIOT", "TONE", "· 90 ·"],
+    "rekorderBildschirm": "LISA",
+    "kassettenRueckseite": "Lisas Mixtape",
+    "polaroids": ["roadtrip", "front row!", "vinyl", "city lights", "tapes", "nebel"],
+    "eigenePolaroids": [],
+    "zettel": [["Music", "for Life"], ["geile", "sau"]]
+  },
+  "farben": {
+    "oberflaeche": {
+      "tinte": "#1d1c1f",
+      "nacht": "#131214",
+      "creme": "#e6dcc6",
+      "pink": "#b3392f",
+      "rosa": "#c47552",
+      "cyan": "#3f7f80",
+      "gelb": "#d4a531",
+      "mint": "#7f9a86",
+      "lavendel": "#8d8798",
+      "pfirsich": "#c98b5e"
+    },
+    "raum": {
+      "_hilfe": "Grundfarben des Zimmers: bg = Hintergrund/Nebel, wood/woodDark = Holz von Regal und Tisch, cream = Fußleiste, pink/cyan/yellow = Akzente (verwaschenes Rot, Petrol, Senf).",
+      "bg": "#4a321f",
+      "pink": "#c24e2c",
+      "cyan": "#4f8a80",
+      "yellow": "#dba531",
+      "rose": "#b5694a",
+      "mint": "#8a9460",
+      "lav": "#8a7a6a",
+      "peach": "#d08a52",
+      "cream": "#e6d3a8",
+      "wood": "#b98452",
+      "woodDark": "#865a38",
+      "ink": "#2a211c"
+    },
+    "wand": {
+      "_hilfe": "Verblichene 70er-Tapete: grund = Wandfarbe, muster = Ovale (Ton in Ton), hell/dunkel = Flecken, seiten = Tönung der Seitenwände, schein = aufgemalter Lichtschein der Lichterkette (0 = aus).",
+      "grund": "#e2ca98",
+      "muster": "#c99c58",
+      "hell": "rgba(255,240,200,0.16)",
+      "dunkel": "rgba(140,90,30,0.12)",
+      "seiten": "#d8c4a4",
+      "schein": 0.3
+    },
+    "licht": {
+      "_hilfe": "Warmes goldenes Abendlicht. staerke = Grundhelligkeit im ganzen Zimmer, sonneStaerke = zusätzliches Licht von vorn (0 = aus; die Abendsonne steht unter „abend“), lichterkette = Farben der Birnchen (warmweiß), schein/scheinStaerke/scheinGroesse = weicher gelber Schein drumherum (Farbe, 0 bis 1, Durchmesser).",
+      "himmel": "#ffe0cc",
+      "boden": "#7a4a36",
+      "staerke": 1.3,
+      "sonne": "#ffe6c6",
+      "sonneStaerke": 0,
+      "lampe": "#ffbf78",
+      "ecke": "#ffc080",
+      "eckeStaerke": 9,
+      "studio": "#fff0dc",
+      "schein": "#ffb02a",
+      "scheinStaerke": 0.9,
+      "scheinGroesse": 1.7,
+      "lichterkette": ["#ffd27a", "#ffc46a", "#ffe0a0", "#ffcc80", "#ffb860"]
+    },
+    "abend": {
+      "_hilfe": "Hochsommer-Abend: sonne/sonneStaerke = tiefes Licht durchs Fenster, dunst/dunstStaerke = goldener Schleier mit Strahlen (0 = aus), ecken = wie dunkel die Bildecken sind (0 bis 1), staub = Anzahl der Staubkörnchen im Licht.",
+      "sonne": "#ffb273",
+      "sonneStaerke": 1.7,
+      "dunst": "#ff9a45",
+      "dunstStaerke": 0.13,
+      "ecken": 0.55,
+      "staub": 130
+    },
+    "neon": {
+      "_hilfe": "Neon-Schild über dem Rekorder: a = erstes Wort, b = zweites Wort, Blitz und Unterstrich (Kern = helle Mitte der Leuchtröhre), brett = Holzbrett dahinter.",
+      "a": "#ff4a32",
+      "aKern": "#ffe0d0",
+      "b": "#ffae3a",
+      "bKern": "#fff0c8",
+      "brett": "#2a1c15"
+    },
+    "moebel": {
+      "_hilfe": "Details von Tisch, Regal, Kommode und Deko.",
+      "metall": "#7a5a3c",
+      "schubladen": ["#c2602e", "#d6a03a", "#7d8248", "#dcc79a"],
+      "griffe": "#c9a050",
+      "topf": "#b8623a",
+      "topfRand": "#cc7a4e",
+      "blaetter": ["#6f8f4a", "#5a7d42", "#8aa55a"],
+      "lampe": "#8a4a26",
+      "schirm": "#d9772e",
+      "lava": "#ff8a34",
+      "becher": "#7d8248",
+      "kommode": "#a06a3c",
+      "kommodeFronten": ["#b87f4a", "#c48b54", "#b87f4a"],
+      "kerze": "#ffe6ae",
+      "teller": "#7a5a3c",
+      "regalRueckwand": "#987350",
+      "regalKanten": ["#865a38", "#865a38"],
+      "tischKante": "#8f5c34",
+      "kratzer": ["#9a673a", "#a87242"],
+      "bodenTon": "#f4e2c8",
+      "kabel": "#5a4630",
+      "teppich": ["#b8522a", "#e2cda0", "#d29a34", "#7a4a2c", "#7d8248", "#e2cda0", "#c87038"]
+    },
+    "rekorder": {
+      "_hilfe": "cream = Gehäuse oben, mint/mintDark = Gehäuse unten, lav = Kassettenschacht + Griff, plum = Rahmen + Füße, pink/yellow/cyan = Akzente und Pegelanzeige, ink = Schrift auf dem Gehäuse.",
+      "cream": "#3d342e",
+      "mint": "#dcc79c",
+      "mintDark": "#c4a772",
+      "lav": "#5c4c3f",
+      "plum": "#2a211c",
+      "pink": "#c8502a",
+      "cyan": "#e08e30",
+      "yellow": "#dba531",
+      "peach": "#d08a52",
+      "ink": "#f0e4c8"
+    },
+    "tasten": {
+      "rew": "#e6d6b4",
+      "play": "#dba531",
+      "ff": "#e6d6b4",
+      "stop": "#c8502a",
+      "pause": "#e6d6b4"
+    },
+    "kassetten": {
+      "_hilfe": "gehaeuse/etikett/perlen = Farbvorschläge beim Gestalten, etikettStreifen = die vier Streifen auf dem Etikett (hinter dem Fenster).",
+      "gehaeuse": ["#1d1b1f", "#3a3b40", "#8e2f2b", "#2f5656", "#c9962b", "#6b5a7a", "#cfc6b4", "#4a4f45", "#a4532a", "#e6dcc6", "#5a2a2a", "#26364a"],
+      "etikett": ["#e6dcc6", "#f2ecdf", "#d9c9a3", "#c9b48a", "#b8c4c4", "#1d1b1f"],
+      "perlen": ["#8e2f2b", "#c9962b", "#2f6b6b", "#a4532a", "#1d1b1f", "#cfc6b4", "#6b5a7a", "#d9d9de", "#4a4f45", "#e6dcc6"],
+      "etikettStreifen": ["#8e2f2b", "#c9962b", "#2f5656", "#1d1b1f"]
+    }
+  }
+}
