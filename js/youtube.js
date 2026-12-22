@@ -109,7 +109,8 @@ export function loadYouTubeApi() {
       if (typeof prev === 'function') {
         try { prev.apply(this, args); } catch (e) { console.error(e); }
       }
-      if (done) return;
+      // Kam YouTube erst nach dem Zeitlimit (langsames Netz/Handy)? Dann von selbst weitermachen.
+      if (done) { window.dispatchEvent(new Event('yt-api-da')); return; }
       done = true;
       clearTimeout(timer);
       resolve(window.YT);
@@ -173,7 +174,7 @@ export class YTPlayer {
 
     this._init();
     // Kommt das Netz zurück (z. B. App in der U-Bahn geöffnet), neuen Versuch starten.
-    if (typeof window !== 'undefined') window.addEventListener('online', () => this.retry());
+    if (typeof window !== 'undefined') for (const e of ['online', 'yt-api-da']) window.addEventListener(e, () => this.retry());
   }
 
   /** Neuer Ladeversuch, falls die YouTube-API vorher nicht geladen werden konnte. */
