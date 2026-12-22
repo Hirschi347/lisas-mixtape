@@ -1,6 +1,6 @@
 // Service Worker für Lisas Mixtape: App startet auch offline (Musik braucht natürlich Internet).
 // Bei Änderungen an der App: VERSION hochzählen, dann holen sich alle Geräte die neue Fassung.
-const VERSION = 'mixtape-3a5495cc5f';
+const VERSION = 'mixtape-415bdde5e2';
 const SHELL = [
   './',
   './index.html',
