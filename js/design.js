@@ -25,6 +25,32 @@ export const DESIGN_AUSWAHL = [
   { id: 'lisa', name: 'Lisa' },
 ];
 
+/**
+ * Empfänger-Modus („Gast“): Wer die App zum ersten Mal über einen Mixtape-Link öffnet, bekommt ein neutrales Zimmer –
+ * ohne eigene Polaroids, Widmung und Startkassetten. Das Gerät merkt sich das. Geräte, auf denen die App schon
+ * benutzt wurde (Lisa), bleiben immer, wie sie sind. Notausgang: ?lisa in der Adresse macht wieder Lisas Zimmer daraus.
+ * Solange der Entwickler-Schalter da ist, zeigt ?gast=1 eine Vorschau mit eigenem, leerem Regal.
+ */
+const GAST_KEY = 'mixtapeGast';
+const GAST_TEXTE = {
+  appName: 'Mixtape', marke: ['Mein', 'Mixtape'], geschenkTitel: 'Mixtape', geschenkText: 'Dein Kassettenregal', widmung: '',
+  rekorderBildschirm: 'MIX', kassettenRueckseite: 'Mixtape', zettel: [['Music', 'for Life'], ['lauter', 'drehen!!']],
+};
+function istGast(params, speicherName) {
+  let ls = null;
+  try { ls = localStorage; } catch { /* Privatmodus */ }
+  const mitLink = params.has('gast') || location.hash.includes('#mix=');
+  try {
+    if (params.has('lisa')) { ls?.removeItem(GAST_KEY); return false; }
+    if (ENTWICKLER_SCHALTER) return params.has('gast');
+    if (ls?.getItem(GAST_KEY) === '1') return true;
+    if (!mitLink) return false;
+    for (let i = 0; i < (ls?.length || 0); i++) if (ls.key(i).startsWith(speicherName + '.v1.')) return false;
+    ls?.setItem(GAST_KEY, '1');
+  } catch { /* nicht speicherbar – dann hält ?gast in der Adresse den Modus */ }
+  return mitLink;
+}
+
 const ENTWICKLER_KEY = 'mixtapeEntwicklerDesign';
 
 function leseEntwicklerDesign() {
@@ -109,6 +135,11 @@ async function load() {
   const out = merge(BASE, d);
   out.id = name;
   if (!out.speicherName || typeof out.speicherName !== 'string') out.speicherName = 'mixtape-' + name;
+  out.gast = istGast(params, out.speicherName);
+  if (out.gast) {
+    out.texte = { ...out.texte, ...GAST_TEXTE };
+    if (ENTWICKLER_SCHALTER) out.speicherName += '-gast';
+  }
   return out;
 }
 

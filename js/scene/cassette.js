@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/RoundedBoxGeometry.js';
 import { stickerImage, stickerMaske, schimmert } from '../stickers.js';
 import { design, farben, text } from '../design.js';
+import { istMix, songZahl } from '../mixtape.js';
 import { LABEL_FONTS, MAX_BEADS } from '../katalog.js';
 import { hatVorlage, zeichnePapier, zeichneSchrift } from './etiketten.js';
 
@@ -757,6 +758,13 @@ function titelText(data) {
   return ((data.labelText && data.labelText.trim()) || data.title || 'Mixtape').replace(/\s+/g, ' ');
 }
 
+/** Kleine Zeile unten auf dem Etikett: Songtitel, beim Mixtape die Anzahl der Songs. */
+function unterText(data) {
+  if (!istMix(data)) return data.title;
+  const n = songZahl(data);
+  return `Mixtape · ${n} ${n === 1 ? 'Song' : 'Songs'}`;
+}
+
 /** Maße, Farben und Schreib-Helfer für die Etikett-Vorlagen (Koordinaten relativ zur Etikett-Ecke). */
 function vorlagenHilfen(ctx, data, lx, ly, lw, lh) {
   const farbe = data.labelColor || '#fff6e0';
@@ -782,7 +790,8 @@ function vorlagenHilfen(ctx, data, lx, ly, lw, lh) {
       ctx.font = `400 ${gr}px ${font}`;
       if (seite) { ctx.textAlign = 'left'; ctx.fillText('SIDE A', 28, y); }
       if (laenge) { ctx.textAlign = 'right'; ctx.fillText('90 MIN', lw - 28, y); }
-      if (data.title) { ctx.textAlign = 'center'; ctx.fillText(ellipsize(ctx, data.title, max || lw * (seite || laenge ? 0.56 : 0.66)), mitte, y); }
+      const unten = unterText(data);
+      if (unten) { ctx.textAlign = 'center'; ctx.fillText(ellipsize(ctx, unten, max || lw * (seite || laenge ? 0.56 : 0.66)), mitte, y); }
       ctx.restore();
     },
   };
@@ -954,7 +963,7 @@ function drawFront(ctx, data, labelImg) {
     ctx.strokeRect(px(-sideCx) - bw * 0.62, py(WIN.y) - bw * 0.36, bw * 1.24, bw * 0.72);
     ctx.fillStyle = '#1d1b1f';
     ctx.font = `700 ${Math.round(ps(0.034))}px ${BRAND_FONT}`;
-    ctx.fillText('C-90', px(-sideCx), py(WIN.y) + 2);
+    ctx.fillText(istMix(data) ? 'MIX' : 'C-90', px(-sideCx), py(WIN.y) + 2);
   } else {
     // „A“ links, Herz rechts in den Streifen
     ctx.fillStyle = '#fff';
@@ -997,10 +1006,11 @@ function drawFront(ctx, data, labelImg) {
   } else {
     ctx.fillText('90 MIN', px(LABEL.x1 - 0.03), lineY);
   }
-  if (data.title) {
+  const unten = unterText(data);
+  if (unten) {
     ctx.textAlign = 'center';
     ctx.font = `${GRUNGE ? 400 : 600} ${Math.round(ps(0.034))}px ${SMALL}`;
-    ctx.fillText(ellipsize(ctx, data.title, ps(MARKE ? 0.42 : 0.5)), px(MARKE ? -0.02 : 0), lineY);
+    ctx.fillText(ellipsize(ctx, unten, ps(MARKE ? 0.42 : 0.5)), px(MARKE ? -0.02 : 0), lineY);
   }
 
   ctx.restore();
@@ -1157,7 +1167,7 @@ function drawBack(ctx, data) {
   ctx.fillText('B', px(-0.28), py(0.235));
   ctx.textAlign = 'center';
   ctx.font = GRUNGE ? `400 ${Math.round(ps(0.036))}px ${SMALL}` : `600 ${Math.round(ps(0.034))}px "Fredoka", sans-serif`;
-  ctx.fillText(RUECKSEITE, px(0.03), py(0.24));
+  ctx.fillText(istMix(data) ? ellipsize(ctx, titelText(data), ps(0.44)) : RUECKSEITE, px(0.03), py(0.24));
   if (MARKE) {
     // Marke unten auf der Rückseite, wie bei echten Kassetten
     ctx.fillStyle = clear ? '#efe6d2' : (luminance(shell) < 0.35 ? 'rgba(255,255,255,0.7)' : 'rgba(0,0,0,0.55)');

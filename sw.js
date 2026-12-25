@@ -1,6 +1,8 @@
 // Service Worker für Lisas Mixtape: App startet auch offline (Musik braucht natürlich Internet).
 // Bei Änderungen an der App: VERSION hochzählen, dann holen sich alle Geräte die neue Fassung.
-const VERSION = 'mixtape-415bdde5e2';
+const VERSION = 'mixtape-1a4fb8713f';
+// Empfänger eines verschickten Mixtapes (sw.js?gast): eigene Polaroids gar nicht erst auf ihr Gerät laden
+const GAST = new URL(self.location).searchParams.has('gast');
 const SHELL = [
   './',
   './index.html',
@@ -16,6 +18,9 @@ const SHELL = [
   './js/youtube.js',
   './js/audio.js',
   './js/deck.js',
+  './js/mixtape.js',
+  './js/mixtape-ui.js',
+  './js/laengen.js',
   './js/stickers.js',
   './js/stickers-neu.js',
   './js/farbrad.js',
@@ -45,6 +50,7 @@ const SHELL = [
   './designs/lisa/starter-lisa.json',
   './bilder/liste.json',
   './manifest.webmanifest',
+  './gast.webmanifest',
   './icons/icon.svg',
   './icons/icon-192.png',
   './icons/icon-512.png',
@@ -68,7 +74,7 @@ self.addEventListener('install', (event) => {
         })
         // eigene Polaroids und Poster (npm run bilder) mitnehmen, damit sie auch offline hängen
         .then(() => cache.match('./bilder/liste.json').then((r) => (r ? r.json() : {})).catch(() => ({})))
-        .then((b) => Promise.all([...(b.polaroids || []), ...(b.poster || [])]
+        .then((b) => Promise.all([...(GAST ? [] : b.polaroids || []), ...(b.poster || [])]
           .map((e) => cache.add(`./bilder/${e.datei}?v=${encodeURIComponent(e.v || '')}`).catch(() => null)))))
       .then(() => self.skipWaiting())
   );

@@ -875,7 +875,7 @@ class Room {
         })));
         return bilder.filter(Boolean);
       };
-      const [polaroids, poster] = await Promise.all([lade(liste?.polaroids, GR.EIGENE_PLAETZE.length), lade(liste?.poster, 8)]);
+      const [polaroids, poster] = await Promise.all([lade(design.gast ? [] : liste?.polaroids, GR.EIGENE_PLAETZE.length), lade(liste?.poster, 8)]);
       if (poster.length) this._haengePoster(poster);
       if (polaroids.length) this._haengePolaroids(polaroids);
     } catch (e) {

@@ -708,3 +708,105 @@ html[data-design="lisa"] {
 [data-design="lisa"] .sheet::before, [data-design="lisa"] #deck-panel::before, [data-design="lisa"] #studio-panel::before { top: -17px; }
 [data-design="lisa"] #deck-panel { padding-top: 15px; }
 @media (orientation: landscape) and (max-height: 520px) { [data-design="lisa"] #hint { max-width: 40%; } }
+
+/* ---------- Mixtape ---------- */
+.laengen-player { position: fixed; left: -400px; top: 0; width: 220px; height: 220px; opacity: 0; pointer-events: none; }
+.mix-von { margin: 0 0 4px; font-size: 14px; }
+.mix-von:empty { display: none; }
+.mix-songs { max-height: 20vh; overflow-y: auto; overscroll-behavior: contain; font-size: 14px; }
+.mix-songs h3 { margin: 6px 0 2px; font-size: 13px; opacity: .75; }
+.mix-songs ol { margin: 0; padding-left: 26px; }
+.mix-songs li { padding: 1px 0; }
+.deck-flip { width: 100%; margin-top: 12px; }
+#share-wa { text-decoration: none; display: flex; align-items: center; justify-content: center; }
+.share-done { width: 100%; margin-top: 10px; }
+#share-link { width: 100%; margin-top: 10px; min-height: 40px; padding: 6px 10px; font-size: 13px; }
+#dedication:empty { display: none; }
+
+/* ---------- Playlist-Kassette bespielen ---------- */
+.art-wahl button { flex: 1; display: block; padding: 6px 10px; text-align: center; }
+.art-wahl b, .art-wahl span { display: block; }
+.art-wahl span { font-size: 13px; font-weight: 400; opacity: .8; }
+/* schmale, ruhige Scrollbalken statt der weißen vom System */
+.modal-card, .modal-card *, .tab-body, .mix-songs { scrollbar-width: thin; scrollbar-color: rgba(59, 35, 80, .35) transparent; }
+[data-design="lisa"] :is(.modal-card, .modal-card *, .tab-body, .mix-songs) { scrollbar-color: rgba(230, 220, 198, .28) transparent; }
+
+.mix-karte { --linie: rgba(59, 35, 80, .16); --akzent: var(--pink); display: flex; flex-direction: column; height: min(720px, calc(100% - 8px)); max-height: none; overflow: hidden; }
+[data-design="lisa"] .mix-karte { --linie: rgba(230, 220, 198, .13); --akzent: var(--yellow); }
+.mix-karte > * { flex: 0 0 auto; }
+.mix-oben { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.mix-karte .mix-oben h2 { margin: 0; white-space: nowrap; font-size: 18px; }
+.mix-seiten b { white-space: nowrap; }
+.mix-oben .seg { margin: 0; }
+.mix-oben .art-wahl button { min-height: 36px; font-size: 13px; }
+.mix-karte .mix-mitte { flex: 1 1 0; min-height: 0; display: grid; gap: 10px; grid-template: "seiten" auto "reiter" auto "inhalt" minmax(0, 1fr) / minmax(0, 1fr); }
+
+.mix-seiten { grid-area: seiten; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.mix-seiten button {
+  display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 6px 8px; padding: 9px 11px; text-align: left; cursor: pointer;
+  border: 2px solid var(--linie); border-radius: 8px; background: transparent; color: inherit; font-size: 15px;
+}
+.mix-seiten button[aria-pressed="true"] { border-color: var(--akzent); }
+.mix-seiten button[aria-pressed="false"] { opacity: .65; }
+.mix-seiten span { font-size: 12px; font-variant-numeric: tabular-nums; opacity: .85; white-space: nowrap; }
+.mix-seiten i { grid-column: 1 / -1; height: 5px; border-radius: 99px; background: var(--linie); overflow: hidden; }
+.mix-seiten u { display: block; height: 100%; width: 0; background: var(--akzent); transition: width .25s; }
+
+.mix-reiter { grid-area: reiter; display: flex; border-bottom: 2px solid var(--linie); }
+.mix-reiter button { flex: 1; min-height: 40px; padding: 4px 6px; border: 0; border-bottom: 3px solid transparent; margin-bottom: -2px; background: none; color: inherit; font-size: 14px; font-weight: 600; opacity: .6; cursor: pointer; }
+.mix-reiter button[aria-selected="true"] { opacity: 1; border-bottom-color: var(--akzent); }
+
+.mix-wahl { grid-area: inhalt; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+.mix-quelle { flex: 1 1 0; min-height: 90px; overflow-y: auto; overscroll-behavior: contain; }
+.mix-band { grid-area: inhalt; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+@media (max-width: 719.98px) { .mix-karte[data-reiter="wahl"] .mix-band, .mix-karte[data-reiter="band"] .mix-wahl { display: none; } }
+
+.mix-kopf { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 28px; font-size: 13px; font-weight: 600; }
+.mix-kopf > span { opacity: .65; }
+.mix-zeile + .mix-kopf { margin-top: 12px; }
+.mix-alle, .mix-link-mehr { border: 0; background: none; color: var(--akzent); font-size: 13px; font-weight: 600; cursor: pointer; min-height: 36px; padding: 4px 8px; }
+.mix-alle:disabled { opacity: .4; }
+.mix-zeile, .mix-song { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 46px; padding: 4px 6px 4px 4px; font-size: 14px; text-align: left; color: inherit; background: none; border: 0; border-bottom: 1px solid var(--linie); }
+.mix-zeile { cursor: pointer; }
+.mix-zeile:last-child, .mix-song:last-child { border-bottom: 0; }
+.mix-zeile .dot { flex: 0 0 auto; width: 24px; height: 16px; border-radius: 3px; border: 1px solid rgba(0, 0, 0, .5); box-shadow: 0 0 0 1px var(--linie); }
+.mix-zeile .txt, .mix-song .txt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mix-zeile.on .txt, .mix-song .txt { font-weight: 600; }
+.mix-zeile .zeit, .mix-song .zeit { flex: 0 0 auto; font-size: 13px; opacity: .65; font-variant-numeric: tabular-nums; }
+.mix-zeile .num { flex: 0 0 auto; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--linie); font-size: 14px; }
+.mix-zeile.on .num { border-color: transparent; background: var(--akzent); color: #1d1c1f; font-size: 12px; font-weight: 700; }
+.mix-song { gap: 8px; }
+.mix-song .nr { flex: 0 0 22px; text-align: center; opacity: .55; font-variant-numeric: tabular-nums; }
+.mix-knopf { flex: 0 0 auto; width: 34px; height: 38px; border: 0; background: none; color: inherit; opacity: .7; font-size: 13px; cursor: pointer; }
+.mix-song .zeit + .mix-knopf { margin-right: -6px; }
+.mix-knopf:disabled { opacity: .15; cursor: default; }
+@media (hover: hover) { .mix-zeile:hover { background: var(--linie); } .mix-knopf:not(:disabled):hover { opacity: 1; } }
+.mix-leer { margin: 14px 6px; font-size: 14px; line-height: 1.45; opacity: .65; }
+
+.mix-linkbox { flex: 0 1 auto; max-height: 55%; overflow-y: auto; overscroll-behavior: contain; padding-top: 4px; border-top: 2px solid var(--linie); }
+.mix-link { margin-bottom: 6px; }
+.mix-link .field { margin: 0; }
+.mix-link .field input { margin-top: 0; min-height: 42px; }
+.mix-link .status { min-height: 0; margin: 4px 2px 0; font-size: 13px; }
+.mix-link .status:empty { display: none; }
+.mix-link-mehr { padding-left: 2px; }
+.mix-karte > .status { margin: 8px 0 0; }
+.mix-karte > .btn-row { margin-top: 6px; }
+
+@media (min-width: 720px) {
+  .mix-karte { width: min(860px, 100%); height: min(620px, calc(100% - 8px)); }
+  .mix-oben .art-wahl button { min-width: 110px; }
+  .mix-karte .mix-mitte { gap: 12px 24px; grid-template: "wahl seiten" auto "wahl band" minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr); }
+  .mix-reiter { display: none; }
+  .mix-karte .mix-wahl { grid-area: wahl; padding-right: 23px; border-right: 2px solid var(--linie); }
+  .mix-karte .mix-band { grid-area: band; }
+  .mix-karte > .btn-row { justify-content: flex-end; }
+  .mix-karte > .btn-row .btn { flex: 0 1 200px; }
+}
+@media (max-height: 520px) { .mix-karte { padding: 10px 14px; } .mix-oben { margin-bottom: 6px; } .mix-karte > .status { margin: 2px 0 0; min-height: 16px; } }
+/* Handy mit offener Tastatur: nur wenig Höhe übrig, dann bekommt das Linkfeld den Platz der Songliste */
+@media (max-width: 719.98px) and (max-height: 600px) {
+  .mix-wahl:has(#mix-links input:focus, #mix-link-mehr:focus) .mix-quelle { display: none; }
+  .mix-wahl:has(#mix-links input:focus, #mix-link-mehr:focus) .mix-linkbox { flex: 1 1 0; max-height: none; border-top: 0; }
+  .mix-karte:has(#mix-links input:focus, #mix-link-mehr:focus) .mix-oben { display: none; }
+}

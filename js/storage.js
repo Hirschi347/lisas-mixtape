@@ -3,6 +3,7 @@
 // Robust gegen Privatmodus/Quota (In-Memory-Ersatz) und kaputtes JSON.
 import * as datenbank from './datenbank.js';
 import { parseYouTubeId } from './youtube.js';
+import { normalizeSeiten } from './mixtape.js';
 
 import { design, designPfad } from './design.js';
 import { MAX_BEADS, BEAD_SHAPES, BEAD_MATERIALS, PENDANTS, SHELL_TYPES, LABEL_FONTS, LABEL_STYLES, IMAGE_LIMITS, LETTER_RE } from './katalog.js';
@@ -286,6 +287,18 @@ export function normalizeCassette(obj) {
     createdAt: num(o.createdAt, Date.now()),
   };
   if (o.starter) out.starter = true;
+  // Länge des Songs in Sekunden, sobald die App sie einmal kennt (für die 45 Minuten je Mixtape-Seite)
+  const dauer = Math.round(num(o.dauer, 0, 0, 86400));
+  if (dauer) out.dauer = dauer;
+  // Mixtape: statt eines einzelnen Links zwei Seiten mit Songs
+  const seiten = normalizeSeiten(o.seiten);
+  if (seiten) {
+    out.seiten = seiten;
+    out.url = ''; out.videoId = null;
+    delete out.dauer;
+    const von = typeof o.von === 'string' ? o.von.trim().slice(0, 30) : '';
+    if (von) out.von = von; // geschenkt von …
+  }
   return out;
 }
 
@@ -310,6 +323,7 @@ function readCassetteList() {
  */
 export async function loadCassettes() {
   const list = readCassetteList();
+  if (design.gast) return list; // Empfänger eines verschickten Mixtapes: Lisas Startkassetten gehören nur Lisa
   let starter = null;
   try {
     // Startsongs des aktiven Designs; gibt es dort keine, die allgemeine starter.json
@@ -403,10 +417,10 @@ export function saveStack(ids) {
 export function loadDeck() {
   const d = readJSON(KEY_DECK, null);
   if (!d || typeof d !== 'object' || typeof d.id !== 'string' || !d.id) return null;
-  return { id: d.id, time: num(d.time, 0, 0, 86400), duration: num(d.duration, 0, 0, 86400) };
+  return { id: d.id, time: num(d.time, 0, 0, 86400), duration: num(d.duration, 0, 0, 86400), ...(d.seite === 1 ? { seite: 1 } : {}) };
 }
 export function saveDeck(d) {
-  return writeJSON(KEY_DECK, d && d.id ? { id: d.id, time: Math.round((d.time || 0) * 10) / 10, duration: d.duration || 0 } : null);
+  return writeJSON(KEY_DECK, d && d.id ? { id: d.id, time: Math.round((d.time || 0) * 10) / 10, duration: d.duration || 0, ...(d.seite === 1 ? { seite: 1 } : {}) } : null);
 }
 
 // ---------- Angefangene Kassette (Gestalten noch nicht mit „Fertig“ beendet) ----------

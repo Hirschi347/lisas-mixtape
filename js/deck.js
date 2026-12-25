@@ -13,8 +13,13 @@
 //   "keys"     {latched: "ff"|"rew"|"pause"|"play"|null}
 //   "hint"     {message}         (Zusatz: freundlicher Hinweis, z. B. wenn der Browser Autoplay blockiert)
 //   "busy"     {busy}            (Zusatz: Einlegen/Auswerfen läuft → UI kann Tasten dimmen)
+//   "seite"    {seite}           (Mixtape umgedreht: 0 = A, 1 = B)
+//
+// Mixtape-Kassetten (data.seiten = [SongsA, SongsB]): Alle Songs einer Seite liegen hintereinander auf EINEM Band.
+// Zeit, Dauer und Spulen gelten deshalb für die ganze Seite; das Deck lädt selbst den Song, der an der Stelle liegt.
 
 const SPOOL_SPEED = 12;        // Spulen = 12-fache Geschwindigkeit
+const MIX_SPOOL_SPEED = 40;    // Mixtape: 45 Minuten Band, da muss es schneller gehen (ein Song ≈ 6 s)
 const SPOOL_TICK = 100;        // ms
 const PLAY_TICK = 250;         // ms
 const CHANGER_DELAY = 700;     // ms Pause nach Songende vor dem Wechsel
@@ -44,6 +49,16 @@ function videoIdOf(data) {
   if (ID_RE.test(url)) return url;
   const m = url.match(/(?:[?&]v=|youtu\.be\/|\/(?:shorts|embed|live|v|e)\/)([A-Za-z0-9_-]{11})(?![A-Za-z0-9_-])/);
   return m ? m[1] : null;
+}
+
+/** Songs einer Mixtape-Seite oder null bei einer normalen Kassette. */
+function songsVon(data, seite) {
+  return Array.isArray(data?.seiten) ? data.seiten[seite] || [] : null;
+}
+/** Kann man die Kassette einlegen? */
+function spielbar(data) {
+  const songs = songsVon(data, 0);
+  return songs ? songs.length > 0 : !!videoIdOf(data);
 }
 
 export class Deck extends EventTarget {
@@ -82,6 +97,10 @@ export class Deck extends EventTarget {
     this._spoolPos = 0;
     this._spoolLast = 0;
     this._pendingSeek = null;    // nach dem Spulen: Position, die beim nächsten Play angefahren wird
+    this.seite = 0;              // Mixtape: 0 = Seite A oben, 1 = Seite B
+    this._songs = null;          // Mixtape: Songs der Seite, die oben liegt (sonst null)
+    this._nr = 0;                // Mixtape: welcher Song ist im Player geladen
+    this._wartet = false;        // Mixtape: Song geladen, spielt aber noch nicht (Zeit des Players gilt noch nicht)
     this._timers = new Set();
     this._interval = null;
     this._watchdog = null;
@@ -105,6 +124,18 @@ export class Deck extends EventTarget {
     return this._busy;
   }
 
+  /** Mixtape: welcher Song liegt gerade an der Bandstelle? null bei normalen Kassetten. */
+  get song() {
+    if (!this.current || !this._songs?.length) return null;
+    const { nr } = this._stelle(this._time);
+    return { nr, anzahl: this._songs.length, seite: this.seite, title: this._songs[nr].title };
+  }
+
+  /** Mixtape: Ist auf der anderen Seite auch Musik? */
+  get hatAndereSeite() {
+    return !!(this.current && songsVon(this.current, 1 - this.seite)?.length);
+  }
+
   // ---------------------------------------------------------------- Tasten
   /**
    * Kassette einlegen. Ist schon eine drin → erst auswerfen.
@@ -113,7 +144,7 @@ export class Deck extends EventTarget {
   async insert(data, { autoplay = true } = {}) {
     if (this._disposed || this._busy || this.state === 'ejecting') return false;
     if (!data) return false;
-    if (!videoIdOf(data)) {
+    if (!spielbar(data)) {
       this._emit('error', { message: 'Diese Kassette hat keinen gültigen YouTube-Link.', code: 'no-video' });
       return false;
     }
@@ -125,12 +156,14 @@ export class Deck extends EventTarget {
   }
 
   /** Nach dem Öffnen der App: Kassette steckt noch drin, Band steht an der alten Stelle. Spielt nicht von selbst los. */
-  restore(data, { time = 0, duration = 0 } = {}) {
-    const vid = videoIdOf(data);
-    if (this._disposed || this._busy || this.current || !vid) return false;
+  restore(data, { time = 0, duration = 0, seite = 0 } = {}) {
+    if (this._disposed || this._busy || this.current || !spielbar(data)) return false;
     this.current = data;
     this._duration = duration > 0 ? duration : 0;
-    this._time = Math.max(0, time);
+    this._legeSeite(seite === 1 && songsVon(data, 1)?.length ? 1 : 0);
+    this._time = Math.max(0, this._songs ? Math.min(time, this._duration) : time);
+    if (this._songs) { this._nr = this._stelle(this._time).nr; this._wartet = true; }
+    const vid = this._songs ? this._songs[this._nr].videoId : videoIdOf(data);
     this._pendingSeek = this._time > 1 ? this._time : null;
     this._cmd('stop');
     this._setState('stopped');
@@ -168,7 +201,7 @@ export class Deck extends EventTarget {
         this._sfx('clack', 'key');
         let pos = this._pendingSeek;
         const dur = this._duration || this._safe(() => this.player.getDuration(), 0) || 0;
-        const t = pos != null ? pos : this._safe(() => this.player.getTime(), 0) || 0;
+        const t = pos != null ? pos : this._jetzt();
         if (dur > 0 && t >= dur - 1) pos = 0; // am Ende → von vorn
         this._startPlayback(pos);
         return;
@@ -221,6 +254,39 @@ export class Deck extends EventTarget {
       default:
         return;
     }
+  }
+
+  /** Mixtape umdrehen: Die andere Seite liegt oben und läuft von vorn los. */
+  async umdrehen() {
+    if (this._disposed || this._busy || !this._songs || this.state === 'empty' || this.state === 'ejecting') return false;
+    if (!this.hatAndereSeite) {
+      this._emit('hint', { message: `Seite ${this.seite ? 'A' : 'B'} ist leer – da ist nichts drauf.` });
+      return false;
+    }
+    return this._lock(async () => {
+      const data = this.current;
+      this._cancelChanger();
+      this._clearWatchdog();
+      if (this.state === 'ff' || this.state === 'rew') this._stopSpool();
+      this._cmd('stop');
+      this._safe(() => this.player.pause());
+      this._sfx('clack', 'eject');
+      this._setState('loading');
+      const drehe = () => {
+        this._legeSeite(1 - this.seite);
+        this._emit('seite', { seite: this.seite });
+        this._emitProgress(0);
+      };
+      if (this.animator && typeof this.animator.umdrehen === 'function') {
+        let gedreht = false;
+        try { await this.animator.umdrehen(data, () => { if (!gedreht) { gedreht = true; drehe(); } }); } catch (e) { console.error('[deck] animator.umdrehen', e); }
+        if (!gedreht) drehe();
+      } else drehe();
+      if (this._disposed) return false;
+      this._sfx('clack', 'insert');
+      this._legeAuf(true);
+      return true;
+    });
   }
 
   ff() { this._spool(1); }
@@ -337,6 +403,7 @@ export class Deck extends EventTarget {
     }
     // auch wenn Lisa direkt aufs Video tippt: dem Player folgen
     this._want = 'play';
+    this._wartet = false;
     this._pendingSeek = null;
     this._clearWatchdog();
     this._readTime();
@@ -366,6 +433,10 @@ export class Deck extends EventTarget {
     if (!this.current) return;
     const s = this.state;
     if (s === 'empty' || s === 'ejecting' || s === 'ff' || s === 'rew') return;
+    if (this._songs) {
+      if (this._wartet) return; // spätes Ende des vorigen Songs, der nächste lädt schon
+      if (this._nr + 1 < this._songs.length) { this._naechsterSong(); return; } // Band läuft einfach weiter
+    }
     this._clearWatchdog();
     this._want = 'stop';
     this._pendingSeek = null;
@@ -375,8 +446,9 @@ export class Deck extends EventTarget {
     this._setState('stopped');
     this._emitProgress(1);
     const data = this.current;
-    this._emit('ended', { data });
-    if (this._nextStackId(false)) this._scheduleChanger(CHANGER_DELAY, data);
+    const umdrehen = this._seiteBWartet();
+    this._emit('ended', { data, umdrehen });
+    if (!umdrehen && this._nextStackId(false)) this._scheduleChanger(CHANGER_DELAY, data);
   }
 
   _onPlayerError(d) {
@@ -388,6 +460,12 @@ export class Deck extends EventTarget {
     const message = d.message || 'Das Video kann gerade nicht abgespielt werden.';
     this._setState('stopped');
     this._emit('error', { message, code: d.code ?? null });
+    // Mixtape: gesperrten Song überspringen. -1 = keine Verbindung, da hilft auch der nächste Song nicht.
+    if (this._songs) {
+      if (!wollteSpielen || d.code === 153 || d.code === -1) return;
+      if (this._nr + 1 < this._songs.length) { this._spaeter(ERROR_NEXT_DELAY, this.current, () => this._naechsterSong()); return; }
+      if (this._seiteBWartet()) return;
+    }
     // 153 = YouTube lehnt die ganze Seite ab: die nächste Kassette hätte denselben Fehler → Stapel stehen lassen
     // Nur weiterschalten, wenn gerade gespielt werden sollte – nicht, wenn die Kassette bloß drinsteckt (z. B. nach dem Öffnen)
     if (wollteSpielen && d.code !== 153 && this._nextStackId(false)) this._scheduleChanger(ERROR_NEXT_DELAY, this.current);
@@ -413,12 +491,63 @@ export class Deck extends EventTarget {
     return run;
   }
 
+  /** Seite nach oben legen, Band am Anfang. Bei normalen Kassetten bleibt alles beim Alten. */
+  _legeSeite(seite) {
+    this._songs = songsVon(this.current, seite);
+    this.seite = this._songs ? seite : 0;
+    this._nr = 0;
+    this._wartet = false;
+    if (!this._songs) return;
+    this._time = 0;
+    this._pendingSeek = null;
+    this._duration = this._start(this._songs.length);
+  }
+
+  /** Bandstelle, an der Song nr anfängt (nr = Anzahl → Länge der ganzen Seite). */
+  _start(nr) {
+    let s = 0;
+    for (let i = 0; i < nr; i++) s += this._songs[i].dauer;
+    return s;
+  }
+
+  /** Bandstelle → Song und Sekunde darin. */
+  _stelle(pos) {
+    let t = Math.max(0, pos), nr = 0;
+    while (nr < this._songs.length - 1 && t >= this._songs[nr].dauer) { t -= this._songs[nr].dauer; nr++; }
+    return { nr, t: Math.min(t, this._songs[nr].dauer) };
+  }
+
+  /** Aktuelle Bandstelle in Sekunden. */
+  _jetzt() {
+    if (this._songs && this._wartet) return this._time;
+    const t = this._safe(() => this.player.getTime(), 0) || 0;
+    return this._songs ? this._start(this._nr) + Math.min(t, this._songs[this._nr].dauer) : t;
+  }
+
+  _seiteBWartet() { return !!this._songs && this.seite === 0 && this.hatAndereSeite; }
+
+  _ladeSong(nr, t, autoplay) {
+    this._nr = nr;
+    this._wartet = true;
+    this._time = this._start(nr) + t;
+    this._safe(() => this.player.load(this._songs[nr].videoId, { autoplay, start: t }));
+  }
+
+  _naechsterSong() {
+    this._cmd('play');
+    this._pendingSeek = null;
+    this._ladeSong(this._nr + 1, 0, true);
+    this._setState('playing');
+    this._emitProgress();
+    this._wacheStart();
+  }
+
   async _doInsert(data, autoplay) {
-    const vid = videoIdOf(data);
-    if (!vid) return false;
+    if (!spielbar(data)) return false;
     this.current = data;
     this._time = 0;
     this._duration = 0;
+    this._legeSeite(0);
     this._pendingSeek = null;
     this._want = autoplay ? 'play' : 'stop';
     this._setState('loading');
@@ -428,9 +557,16 @@ export class Deck extends EventTarget {
     }
     if (this._disposed) return false;
     this._sfx('clack', 'insert');
-    this._cmd(autoplay ? 'play' : 'stop');
-    this._safe(() => this.player.load(vid, { autoplay }));
+    this._legeAuf(autoplay);
     this._emit('inserted', { data });
+    return true;
+  }
+
+  /** Tonkopf aufs Band: (ersten) Song laden und aufpassen, dass er auch startet. */
+  _legeAuf(autoplay) {
+    this._cmd(autoplay ? 'play' : 'stop');
+    if (this._songs) this._ladeSong(0, 0, autoplay);
+    else this._safe(() => this.player.load(videoIdOf(this.current), { autoplay }));
     let extended = false;
     const check = () => {
       if (this.state !== 'loading') return;
@@ -445,7 +581,6 @@ export class Deck extends EventTarget {
       }
     };
     this._armWatchdog(LOAD_WATCHDOG, check);
-    return true;
   }
 
   async _doEject(animate) {
@@ -462,6 +597,7 @@ export class Deck extends EventTarget {
       try { await this.animator.eject(data, { instant: !animate }); } catch (e) { console.error('[deck] animator.eject', e); }
     }
     this.current = null;
+    this._legeSeite(0);
     this._time = 0;
     this._duration = 0;
     this._pendingSeek = null;
@@ -494,7 +630,7 @@ export class Deck extends EventTarget {
     for (;;) {
       const next = this._nextStackId(true);
       if (!next) return false;
-      if (!videoIdOf(next.data)) {
+      if (!spielbar(next.data)) {
         this._emit('error', { message: 'Eine Kassette im Stapel hat keinen gültigen YouTube-Link und wird übersprungen.', code: 'no-video' });
         continue;
       }
@@ -502,13 +638,19 @@ export class Deck extends EventTarget {
     }
   }
 
-  _scheduleChanger(delay, endedData) {
+  /** Nach einer Pause etwas tun – aber nur, wenn sich am Rekorder inzwischen nichts getan hat. */
+  _spaeter(delay, data, fn) {
     this._cancelChanger();
     this._changerTimer = this._after(delay, () => {
       this._changerTimer = null;
       if (this._disposed || this._busy) return;
-      // nur wechseln, wenn sich inzwischen nichts getan hat
-      if (this.state !== 'stopped' || this.current !== endedData) return;
+      if (this.state !== 'stopped' || this.current !== data) return;
+      fn();
+    });
+  }
+
+  _scheduleChanger(delay, endedData) {
+    this._spaeter(delay, endedData, () => {
       if (!this._nextStackId(false)) return;
       this._lock(async () => {
         await this._doEject(true);
@@ -528,11 +670,23 @@ export class Deck extends EventTarget {
   _startPlayback(pos) {
     this._cancelChanger();
     this._cmd('play');
-    if (pos != null) this._safe(() => this.player.seekTo(pos));
+    if (pos != null && this._songs) {
+      // Mixtape: Liegt an der Stelle ein anderer Song, muss er erst geladen werden
+      let s = this._stelle(pos);
+      // Gerundete Längen: In der letzten Sekunde eines Songs kann das Video schon aus sein → gleich der nächste Song
+      if (s.nr + 1 < this._songs.length && this._songs[s.nr].dauer - s.t < 1) { pos = this._start(s.nr + 1); s = this._stelle(pos); }
+      if (s.nr !== this._nr) this._ladeSong(s.nr, s.t, true);
+      else this._safe(() => this.player.seekTo(s.t));
+    } else if (pos != null) this._safe(() => this.player.seekTo(pos));
     if (pos != null) this._time = pos;
     this._pendingSeek = null;
     this._safe(() => this.player.play());
     this._setState('playing'); // optimistisch; Player-Events bestätigen
+    this._wacheStart();
+  }
+
+  /** Kommt nach dem Start kein Ton, hat der Browser blockiert → Hinweis. */
+  _wacheStart() {
     this._armWatchdog(PLAY_WATCHDOG, () => {
       if (this.state !== 'playing') return;
       const st = this._safe(() => this.player.getState(), YT_PLAYING);
@@ -560,7 +714,7 @@ export class Deck extends EventTarget {
     if (!(s === 'playing' || s === 'paused' || s === 'stopped' || s === 'ff' || s === 'rew')) return;
     this._sfx('clack', 'key');
     if (s !== 'ff' && s !== 'rew') {
-      this._spoolPos = this._pendingSeek != null ? this._pendingSeek : (this._safe(() => this.player.getTime(), 0) || 0);
+      this._spoolPos = this._pendingSeek != null ? this._pendingSeek : this._jetzt();
       this._readDuration();
       this._cmd('stop');
       this._safe(() => this.player.pause());
@@ -581,7 +735,7 @@ export class Deck extends EventTarget {
     const dir = this.state === 'ff' ? 1 : this.state === 'rew' ? -1 : 0;
     if (!dir) return;
     if (!(this._duration > 0)) this._readDuration();
-    let pos = this._spoolPos + dir * SPOOL_SPEED * dt;
+    let pos = this._spoolPos + dir * (this._songs ? MIX_SPOOL_SPEED : SPOOL_SPEED) * dt;
     let hit = false;
     if (pos <= 0) { pos = 0; hit = true; }
     if (this._duration > 0 && pos >= this._duration) { pos = this._duration; hit = true; }
@@ -639,12 +793,14 @@ export class Deck extends EventTarget {
   }
 
   _readTime() {
+    if (this._songs) { this._time = this._jetzt(); return; }
     const t = this._safe(() => this.player.getTime(), null);
     if (typeof t === 'number' && Number.isFinite(t)) this._time = t;
     this._readDuration();
   }
 
   _readDuration() {
+    if (this._songs) return; // die Länge der Seite steht fest
     const d = this._safe(() => this.player.getDuration(), 0);
     if (typeof d === 'number' && d > 0) this._duration = d;
   }

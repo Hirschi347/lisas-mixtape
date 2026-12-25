@@ -14,6 +14,8 @@ import { MAX_BEADS, BEAD_SHAPES, BEAD_PRESETS, PENDANTS, SHELL_TYPES, CLEAR_TINT
 import { bildVerkleinern, BildFehler } from './bilder.js';
 import { createGrain } from './grain.js';
 import { mkFarbrad } from './farbrad.js';
+import { istMix, songZahl, laengeVon, hatMixLink, mixAusLink } from './mixtape.js';
+import { createMixtapeUI } from './mixtape-ui.js';
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
@@ -68,6 +70,8 @@ function applyDesignToPage() {
   document.querySelector('.gift-card h1').textContent = text('geschenkTitel', appName);
   document.querySelector('#gift-text').textContent = text('geschenkText', 'Ein Geschenk für dich ♥');
   document.querySelector('#dedication').textContent = text('widmung', 'Frohe Weihnachten, Lisa! ♥');
+  // Empfänger: „Zum Startbildschirm“ soll wieder im neutralen Zimmer landen (iPhone/iPad trennt den Speicher)
+  if (design.gast) document.querySelector('link[rel="manifest"]').href = 'gast.webmanifest';
   if (ui.nacht) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', ui.nacht);
 }
 applyDesignToPage();
@@ -123,7 +127,7 @@ const app = {
   rot: { x: 0, y: 0, vx: 0, vy: 0 }, // Finger-Drehung (Hand / Gestalten)
 };
 
-let room, recorder, deck, player;
+let room, recorder, deck, player, mixtape;
 let recorderBox = new THREE.Box3();
 
 // Kamera-Zustand (wird getweent)
@@ -353,10 +357,14 @@ function stackTransform(i, id) {
   return { pos: base.clone().add(new V3(0, 0.065 + i * 0.125, 0)), quat: q, scale: 1 };
 }
 
+const HALB = new THREE.Quaternion().setFromAxisAngle(new V3(0, 1, 0), Math.PI);
+/** Bandstand zeigen. Umgedreht liegen die Wickel spiegelverkehrt. */
+function zeigeBand(obj, p) { obj.setProgress(deck?.seite === 1 ? 1 - p : p); }
 function slotTransform() {
   const pos = recorder.slot.getWorldPosition(new V3());
   const quat = recorder.slot.getWorldQuaternion(new THREE.Quaternion());
   const scale = recorder.slot.getWorldScale(new V3()).x;
+  if (deck?.seite === 1) quat.multiply(HALB); // Mixtape: Seite B liegt vorn
   return { pos, quat, scale };
 }
 
@@ -624,6 +632,27 @@ async function animInsert(data) {
   }
 }
 
+/** Mixtape umdrehen: Klappe auf, Kassette raus, wenden, wieder rein. */
+async function animUmdrehen(data, gedreht) {
+  const obj = ensureObj(data);
+  app.locked.add(data.id);
+  try {
+    let slot = slotTransform();
+    const vorn = slot.pos.clone().add(new V3(0, 0.3, 1.1));
+    await doorTo(1, 220);
+    await flyTo(obj, vorn, slot.quat, { duration: 340, arc: 0.1, easing: ease.out });
+    gedreht();
+    zeigeBand(obj, 0);
+    slot = slotTransform();
+    await flyTo(obj, vorn, slot.quat, { duration: 480, arc: 0.15 });
+    await flyTo(obj, slot.pos, slot.quat, { duration: 280, arc: 0, easing: ease.out, scale: slot.scale });
+    await doorTo(0, 200);
+  } finally {
+    app.locked.delete(data.id);
+    layout();
+  }
+}
+
 async function animEject(data, { instant = false } = {}) {
   const obj = app.objs.get(data.id);
   if (!obj || instant) { app.inDeck = null; recorder.setDoor(0); app.door = 0; updateHint(); return; }
@@ -654,6 +683,14 @@ function pickUp(id) {
   app.held = id;
   app.rot = { x: 0, y: 0, vx: 0, vy: 0.9 };
   $('#hand-title').textContent = displayTitle(data);
+  const mix = istMix(data);
+  show('#hand-mix', mix);
+  show('#hand-share', mix);
+  if (mix) {
+    $('#hand-von').textContent = data.von ? `von ${data.von}` : '';
+    mixtape.songliste($('#hand-songs'), data);
+    $('#hand-songs').scrollTop = 0;
+  }
   setView('hand');
   const obj = app.objs.get(id);
   sfx.clack('key');
@@ -671,7 +708,8 @@ function putBack() {
 // ---------------------------------------------------------------------------
 let newTitleReq = 0;
 let newTitlePromise = null;
-function openNewDialog() {
+function openNewDialog(zurueck = false) {
+  if (zurueck !== true) mixtape.vergiss(); // nur der Wechsel „Playlist → Normal“ behält die Auswahl
   sfx.clack('key');
   $('#new-url').value = '';
   $('#new-title').value = '';
@@ -689,6 +727,7 @@ function setStatus(msg, cls = '') {
 async function onNewUrlInput() {
   const raw = $('#new-url').value.trim();
   if (!raw) { setStatus(''); return; }
+  if (hatMixLink(raw)) { newTitleReq++; setStatus('Das ist ein verschicktes Mixtape ✓ – tippe auf „Weiter“', 'ok'); return; }
   const id = parseYouTubeId(raw);
   if (!id) { setStatus('Das sieht nicht nach einem YouTube-Link aus', 'err'); return; }
   setStatus('Link erkannt ✓ – hole den Titel …', 'ok');
@@ -712,6 +751,13 @@ let urlTimer = 0;
 async function createFromDialog() {
   if (creating) return;
   const url = $('#new-url').value.trim();
+  if (hatMixLink(url)) {
+    creating = true;
+    const ok = await nimmMixtape(url).finally(() => { creating = false; });
+    if (ok) show('#dlg-new', false);
+    else setStatus('Der Mixtape-Link ist nicht vollständig – kopier ihn nochmal ganz', 'err');
+    return;
+  }
   const videoId = parseYouTubeId(url);
   if (!videoId) { setStatus('Bitte einen YouTube-Link einfügen (z. B. https://youtu.be/…)', 'err'); $('#new-url').focus(); return; }
   if (!$('#new-title').value.trim()) {
@@ -725,9 +771,15 @@ async function createFromDialog() {
     if (t && !$('#new-title').value.trim()) $('#new-title').value = t;
   }
   const title = $('#new-title').value.trim() || 'Mein Song';
-  const data = storage.normalizeCassette({
+  show('#dlg-new', false);
+  openStudio(leereKassette({ title, url, videoId }), true);
+}
+
+/** Frische Kassette zum Gestalten. */
+function leereKassette(inhalt) {
+  return storage.normalizeCassette({
     id: storage.newId(),
-    title, url, videoId,
+    ...inhalt,
     shellColor: KASSETTEN.gehaeuse[Math.floor(Math.random() * Math.min(6, KASSETTEN.gehaeuse.length))],
     labelColor: KASSETTEN.etikett[0],
     labelText: '',
@@ -741,8 +793,61 @@ async function createFromDialog() {
     charm: { enabled: false, beads: [], pendant: 'none', pendantLetter: '' },
     createdAt: Date.now(),
   });
+}
+
+// ---------------------------------------------------------------------------
+// Mixtape: neu aufnehmen, geschenkt bekommen
+// ---------------------------------------------------------------------------
+function neuesMixtape() {
+  sfx.clack('key');
   show('#dlg-new', false);
-  openStudio(data, true);
+  mixtape.aufnehmen(null, (seiten) => openStudio(leereKassette({ title: 'Mixtape', seiten }), true), () => openNewDialog(true));
+  armBack();
+}
+
+/** Länge eines Songs an seiner Kassette merken, damit sie nur einmal gemessen werden muss. */
+function merkeDauer(id, dauer) {
+  const c = byId(id);
+  const d = Math.round(dauer);
+  if (!c || istMix(c) || !(d > 0) || c.dauer) return;
+  c.dauer = d;
+  storage.saveCassettes(app.cassettes);
+}
+
+/**
+ * Verschicktes Mixtape aus einem Link ins Regal stellen und in die Hand nehmen.
+ * @returns {Promise<boolean>} false = Link kaputt
+ */
+async function nimmMixtape(link, { zeigen = true } = {}) {
+  const m = await mixAusLink(link);
+  if (!m) return false;
+  let data = byId(m.data.id) || byId(m.original);
+  const neu = !data;
+  if (neu) {
+    data = storage.normalizeCassette(m.data);
+    app.cassettes.push(data);
+    if (storage.saveCassettes(app.cassettes) === false) toast('Speicher voll – das Mixtape bleibt nur bis zum Schließen der App 😕', 5000);
+    ensureObj(data);
+    layout({ animate: false });
+  }
+  const frei = app.view !== 'studio' && data.id !== app.inDeck && !deck.stack.includes(data.id);
+  if (zeigen && frei) {
+    if (app.view !== 'shelf') await setView('shelf');
+    seiteMit(data.id);
+    layout({ animate: false });
+    pickUp(data.id);
+  }
+  if (neu) toast(data.von ? `Ein Mixtape von ${data.von} – steht jetzt in deinem Regal ♥` : 'Neues Mixtape – steht jetzt in deinem Regal ♥', 3500);
+  else toast('Dieses Mixtape hast du schon', 3000);
+  return true;
+}
+
+/** Mixtape-Daten aus der Adresszeile nehmen, sonst käme die Kassette bei jedem Neuladen wieder. */
+function leereAdresse() {
+  const url = new URL(location.href);
+  url.hash = '';
+  if (design.gast) url.searchParams.set('gast', '1');
+  try { history.replaceState(history.state, '', url.href.replace(/#$/, '')); } catch { /* egal */ }
 }
 
 // ---------------------------------------------------------------------------
@@ -881,6 +986,10 @@ function fillStudioUI() {
   $('#label-text').value = d.labelText || '';
   $('#edit-title').value = d.title || '';
   $('#edit-url').value = d.url || '';
+  const mix = istMix(d);
+  show('#edit-url-field', !mix);
+  show('#edit-mix', mix);
+  $('#edit-title-label').textContent = mix ? 'Name des Mixtapes' : 'Songtitel';
   renderFonts();
   renderImages();
   $('#charm-on').checked = !!d.charm.enabled;
@@ -1420,16 +1529,18 @@ function studioTap(ndc) {
 
 async function studioDone() {
   const st = app.studio;
-  if (!st) return;
+  if (!st || st.fertig) return; // doppelt getippt: sonst stünde die Kassette zweimal im Regal
   const d = st.draft;
   // Titel + Link aus dem Etikett-Tab übernehmen
   const url = $('#edit-url').value.trim();
   if (url !== (d.url || '')) {
     const vid = parseYouTubeId(url);
     if (!vid) { selectTab('label'); toast('Der YouTube-Link stimmt nicht – bitte prüfen'); $('#edit-url').focus(); return; }
+    if (vid !== d.videoId) delete d.dauer; // anderer Song, andere Länge
     d.url = url; d.videoId = vid;
   }
-  d.title = $('#edit-title').value.trim() || d.title || 'Mein Song';
+  st.fertig = true;
+  d.title = $('#edit-title').value.trim() || d.title || (istMix(d) ? 'Mixtape' : 'Mein Song');
   d.labelText = $('#label-text').value.trim();
   clearTimeout(radTimer);
   st.obj.setLive(false);
@@ -1906,13 +2017,39 @@ function wireUI() {
     if (data) openStudio(data, false);
   });
   $('#hand-delete').addEventListener('click', () => { if (app.held) deleteCassette(app.held); });
+  $('#hand-share').addEventListener('click', () => {
+    const data = byId(app.held);
+    if (data) { sfx.clack('key'); mixtape.verschicken(data); }
+  });
   $('#hand-back').addEventListener('click', () => { sfx.clack('key'); putBack(); });
 
   // Rekorder-Tasten (HTML)
   $$('.deck-keys .key').forEach((k) => k.addEventListener('click', () => onKey(k.dataset.key)));
+  $('#deck-flip').addEventListener('click', () => deck.umdrehen());
   $('#stack-add').addEventListener('click', openPicker);
   $('#pick-done').addEventListener('click', () => { sfx.clack('key'); show('#dlg-pick', false); });
   $('#pick-clear').addEventListener('click', () => { deck.clearStack(); renderPicker(); });
+
+  // Mixtape
+  mixtape = createMixtapeUI({ kassetten: () => app.cassettes, stapel: () => deck?.stack || [], merkeDauer, parseId: parseYouTubeId, holeTitel: fetchTitle, show, toast, klack: () => sfx.clack('key'), storage });
+  // Nur wenn der Finger auch auf dem Knopf aufgesetzt hat: Nach dem Tipp aufs Plus kommt am Handy noch ein
+  // „Geister-Klick“ hinterher, und der trifft genau diesen Knopf im gerade geöffneten Dialog (Tastatur: detail 0).
+  let mixUnten = false;
+  document.addEventListener('pointerdown', (e) => { mixUnten = !!e.target.closest?.('#new-mix'); }, { capture: true });
+  $('#new-mix').addEventListener('click', (e) => { if (mixUnten || e.detail === 0) neuesMixtape(); mixUnten = false; });
+  $('#edit-songs').addEventListener('click', () => {
+    const st = app.studio;
+    if (!st) return;
+    sfx.clack('key');
+    mixtape.aufnehmen(st.draft.seiten, (seiten) => { if (app.studio === st) { st.draft.seiten = seiten; queueStudioUpdate(); } });
+  });
+  // Link angetippt, während die App schon offen ist
+  window.addEventListener('hashchange', async () => {
+    if (!hatMixLink(location.hash) || app.view === 'intro') return;
+    const link = location.hash;
+    leereAdresse();
+    if (!await nimmMixtape(link)) toast('Der Mixtape-Link ist nicht vollständig – lass ihn dir nochmal schicken', 5000);
+  });
 
   // Neue Kassette
   $('#new-url').addEventListener('input', () => { newTitlePromise = null; clearTimeout(urlTimer); urlTimer = setTimeout(onNewUrlInput, 350); });
@@ -2043,17 +2180,19 @@ function wireUI() {
   $('#backup-save').addEventListener('click', exportBackup);
   $('#backup-load').addEventListener('change', (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) importBackup(f); });
 
-  // Dialoge per Tipp auf den Hintergrund schließen (außer Rückfrage)
-  for (const id of ['#dlg-new', '#dlg-pick', '#dlg-settings']) {
+  const zu = (id) => { if (id === '#dlg-mix') mixtape.schliessen(); else if (id === '#dlg-share') mixtape.teilenZu(); else show(id, false); };
+  schliesseDialog = zu;
+  // Dialoge per Tipp auf den Hintergrund schließen (außer Rückfrage und Mixtape-Aufnahme, da ginge die Auswahl verloren)
+  for (const id of ['#dlg-new', '#dlg-pick', '#dlg-settings', '#dlg-share']) {
     // Nur schließen, wenn der Finger auch auf dem Hintergrund aufgesetzt hat
     // (sonst schließt der „Geister-Klick“ nach einem Touch den gerade geöffneten Dialog sofort wieder).
     let downOnBackdrop = false;
     $(id).addEventListener('pointerdown', (e) => { downOnBackdrop = e.target === e.currentTarget; });
-    $(id).addEventListener('click', (e) => { if (downOnBackdrop && e.target === e.currentTarget) show(id, false); downOnBackdrop = false; });
+    $(id).addEventListener('click', (e) => { if (downOnBackdrop && e.target === e.currentTarget) zu(id); downOnBackdrop = false; });
   }
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
-    for (const id of ['#dlg-new', '#dlg-pick', '#dlg-settings']) show(id, false);
+    for (const id of ['#dlg-new', '#dlg-pick', '#dlg-settings', '#dlg-mix', '#dlg-share']) zu(id);
   });
 
   window.addEventListener('popstate', onBack);
@@ -2144,7 +2283,7 @@ async function importBackup(file) {
     for (const raw of list) {
       if (!raw || typeof raw !== 'object' || !raw.id) continue;
       const data = storage.starterUmbenennen(storage.normalizeCassette(raw));
-      if (!data.videoId) continue;
+      if (!data.videoId && !istMix(data)) continue;
       const i = app.cassettes.findIndex((c) => c.id === data.id);
       // Startkassetten eines ANDEREN Designs (z. B. Emilias Sicherung im Lisa-Design) nicht übernehmen
       if (data.starter && i < 0) continue;
@@ -2170,15 +2309,18 @@ async function importBackup(file) {
 // Android-Zurück-Taste: schließt Dialog / Hand / Gestalten statt die App zu beenden
 // ---------------------------------------------------------------------------
 let backGuard = false;
+let schliesseDialog = (id) => show(id, false);
 function armBack() {
   if (backGuard) return;
   try { history.pushState({ mixtape: 1 }, ''); backGuard = true; } catch { /* egal */ }
 }
 async function onBack() {
+  // Mixtape-Link in der offenen App angetippt: Das meldet der Browser auch als „Zurück“, ist aber keins
+  if (hatMixLink(location.hash)) return;
   backGuard = false;
-  const openDlg = ['#dlg-confirm', '#dlg-new', '#dlg-pick', '#dlg-settings'].find((id) => !$(id).classList.contains('hidden'));
+  const openDlg = ['#dlg-confirm', '#dlg-mix', '#dlg-share', '#dlg-new', '#dlg-pick', '#dlg-settings'].find((id) => !$(id).classList.contains('hidden'));
   if (openDlg === '#dlg-confirm') { $('#confirm-no').click(); armBack(); return; }
-  if (openDlg) { show(openDlg, false); armBack(); return; }
+  if (openDlg) { schliesseDialog(openDlg); armBack(); return; }
   if (app.view === 'studio' && app.studio) {
     armBack();
     const ok = await confirmDialog('Gestalten abbrechen? Deine Änderungen an dieser Kassette gehen verloren.');
@@ -2215,7 +2357,7 @@ function sichereRekorder() {
   bandGesichert = performance.now();
   if (!c || deck.state === 'ejecting') { storage.saveDeck(null); return; }
   const { time, duration } = deck.progress;
-  storage.saveDeck({ id: c.id, time, duration });
+  storage.saveDeck({ id: c.id, time, duration, seite: deck.seite });
 }
 /** Seite wird verlassen oder geht in den Hintergrund (iPhone beendet Apps oft ohne weitere Warnung). */
 function allesSichern() {
@@ -2227,7 +2369,22 @@ function allesSichern() {
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') allesSichern(); });
 window.addEventListener('pagehide', allesSichern);
 
+/** Was gerade läuft: bei Mixtapes Seite + Song an der Bandstelle. */
+function zeigeTitel() {
+  const s = deck.song, c = deck.current;
+  const t = !c ? 'Keine Kassette drin' : s ? `${s.seite ? 'B' : 'A'}${s.nr + 1} · ${s.title || displayTitle(c)}` : displayTitle(c);
+  const e = $('#now-title');
+  if (e.textContent !== t) e.textContent = t;
+}
+function zeigeUmdrehen() {
+  const f = $('#deck-flip');
+  show(f, !!deck.current && istMix(deck.current));
+  f.textContent = `↻ Umdrehen auf Seite ${deck.seite ? 'A' : 'B'}`;
+  f.disabled = !deck.hatAndereSeite;
+}
+
 function wireDeck() {
+  deck.addEventListener('seite', () => { ytWrap.classList.remove('yt-error'); zeigeUmdrehen(); zeigeTitel(); sichereRekorder(); });
   deck.addEventListener('state', (e) => {
     const s = e.detail.state;
     recorder.setScreenOn(!!deck.current);
@@ -2241,14 +2398,17 @@ function wireDeck() {
     if (latched) recorder.pressKey(latched, true);
     syncKeysUI(latched);
   });
-  deck.addEventListener('inserted', (e) => {
+  deck.addEventListener('inserted', () => {
     ytWrap.classList.remove('yt-error');
-    $('#now-title').textContent = displayTitle(e.detail.data);
+    zeigeTitel();
+    zeigeUmdrehen();
+    if (app.view === 'desk') setCamGoal(deskGoal(), { duration: 400 }); // mit Umdreh-Taste ist das Feld höher
     recorder.setScreenOn(true);
   });
   deck.addEventListener('ejected', () => {
     ytWrap.classList.remove('yt-error');
-    $('#now-title').textContent = 'Keine Kassette drin';
+    zeigeTitel();
+    zeigeUmdrehen();
     $('#now-time').textContent = '0:00';
     $('#now-bar').style.width = '0%';
     recorder.setScreenOn(false);
@@ -2258,7 +2418,10 @@ function wireDeck() {
     $('#now-bar').style.width = (Math.max(0, Math.min(1, p || 0)) * 100).toFixed(1) + '%';
     $('#now-time').textContent = duration ? `${fmtTime(time)} / ${fmtTime(duration)}` : fmtTime(time);
     const o = app.inDeck && app.objs.get(app.inDeck);
-    if (o) o.setProgress(Math.max(0, Math.min(1, p || 0)));
+    if (o) zeigeBand(o, Math.max(0, Math.min(1, p || 0)));
+    zeigeTitel();
+    const c = deck.current;
+    if (c && !c.dauer && !istMix(c) && deck.state === 'playing' && duration > 0) merkeDauer(c.id, duration);
     if (deck.state === 'playing' && performance.now() - bandGesichert > 4000) sichereRekorder();
   });
   deck.addEventListener('stack', () => {
@@ -2279,7 +2442,10 @@ function wireDeck() {
     toast(e.detail.message, 4500);
     if (e.detail.code === 'autoplay-blocked' || /tippe/i.test(e.detail.message || '')) enableScreenTap();
   });
-  deck.addEventListener('ended', () => { if (!deck.stack.length) toast('Klack – Seite zu Ende ♥'); });
+  deck.addEventListener('ended', (e) => {
+    if (e.detail.umdrehen) toast('Klack – Seite A ist zu Ende. Dreh die Kassette um ↻', 5000);
+    else if (!deck.stack.length) toast('Klack – Seite zu Ende ♥');
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -2334,7 +2500,7 @@ function frame(now) {
   const cur = app.inDeck && app.objs.get(app.inDeck);
   const s = deck.state;
   const sp = s === 'playing' ? 1 : s === 'ff' ? 6 : s === 'rew' ? -6 : 0;
-  if (cur && sp) cur.spin(dt, sp);
+  if (cur && sp) cur.spin(dt, deck.seite === 1 ? -sp : sp);
   const target = s === 'playing' ? 0.35 + Math.random() * 0.55 : 0;
   vu += (target - vu) * Math.min(1, dt * 12);
   recorder.setVU(vu);
@@ -2379,7 +2545,7 @@ async function init() {
   deck = new Deck({
     player, sfx,
     getCassette: byId,
-    animator: { insert: animInsert, eject: animEject },
+    animator: { insert: animInsert, eject: animEject, umdrehen: animUmdrehen },
     storage,
   });
   wireDeck();
@@ -2402,6 +2568,25 @@ async function init() {
   renderer.setAnimationLoop(frame);
 
 
+  // Über einen Mixtape-Link geöffnet? Dann ist das Mixtape das Geschenk.
+  const mixLink = hatMixLink(location.hash) ? location.hash : '';
+  const geschenk = mixLink ? await mixAusLink(mixLink) : null;
+  if (geschenk) {
+    const c = storage.normalizeCassette(geschenk.data), n = songZahl(c);
+    $('.gift-card h1').textContent = c.title || 'Mixtape';
+    $('#gift-text').textContent = (`${c.von ? `${c.von} hat dir ein Mixtape aufgenommen` : 'Ein Mixtape für dich'}. ${n} ${n === 1 ? 'Song' : 'Songs'}, ${Math.max(1, Math.round((laengeVon(c.seiten[0]) + laengeVon(c.seiten[1])) / 60))} Minuten`);
+  }
+  /** Zimmer betreten: angefangene Kassette fortsetzen, dann ein mitgebrachtes Mixtape auspacken. */
+  const rein = async (dauer) => {
+    const imStudio = setzeEntwurfFort();
+    const da = imStudio ? null : setView('shelf', dauer ? { duration: dauer } : { instant: true });
+    if (!mixLink) { if (design.gast) leereAdresse(); return; }
+    await da;
+    const ok = await nimmMixtape(mixLink, { zeigen: !imStudio });
+    leereAdresse();
+    if (!ok) toast('Der Mixtape-Link ist nicht vollständig – lass ihn dir nochmal schicken', 6000);
+  };
+
   const btn = $('#gift-open');
   btn.disabled = false;
   btn.textContent = 'Auspacken 🎁';
@@ -2410,9 +2595,8 @@ async function init() {
   if (qs.get('direkt') === '1') {
     $('#gift').classList.add('hidden');
     const v = qs.get('ansicht') === 'desk' ? 'desk' : 'shelf';
-    setView(v, { instant: true });
     storage.dauerhaft();
-    setzeEntwurfFort();
+    if (v === 'desk') { setView(v, { instant: true }); setzeEntwurfFort(); } else rein(0);
     return;
   }
   btn.addEventListener('click', () => {
@@ -2421,7 +2605,7 @@ async function init() {
     $('#gift').classList.add('gone');
     setTimeout(() => $('#gift').classList.add('hidden'), 700);
     storage.dauerhaft();
-    if (!setzeEntwurfFort()) setView('shelf', { duration: 1800 });
+    rein(1800);
   }, { once: true });
 }
 
@@ -2435,7 +2619,7 @@ init().catch((err) => {
 
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !new URLSearchParams(location.search).has('nosw')) {
   // design.js lädt vorab per await – das load-Ereignis kann daher schon vorbei sein
-  const registerSW = () => navigator.serviceWorker.register('./sw.js').catch((e) => console.warn('SW', e));
+  const registerSW = () => navigator.serviceWorker.register(design.gast ? './sw.js?gast' : './sw.js').catch((e) => console.warn('SW', e));
   if (document.readyState === 'complete') registerSW();
   else window.addEventListener('load', registerSW);
 }

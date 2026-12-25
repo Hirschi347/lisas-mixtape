@@ -59,8 +59,14 @@
     <!-- Kassette in der Hand -->
     <section id="hand-panel" class="sheet hidden" aria-label="Kassette">
       <h2 id="hand-title">Kassette</h2>
+      <!-- nur bei Mixtapes: von wem, und was ist drauf -->
+      <div id="hand-mix" class="hidden">
+        <p id="hand-von" class="mix-von"></p>
+        <div id="hand-songs" class="mix-songs"></div>
+      </div>
       <div class="btn-row">
         <button id="hand-play" class="btn btn-primary">▶ In den Rekorder</button>
+        <button id="hand-share" class="btn hidden">Verschicken</button>
       </div>
       <div class="btn-row">
         <button id="hand-stack" class="btn">＋ Auf den Stapel</button>
@@ -84,6 +90,8 @@
         <button class="key" data-key="pause" aria-label="Pause">❚❚</button>
         <button class="key key-stop" data-key="stop" aria-label="Stopp oder Auswerfen">■ ⏏</button>
       </div>
+      <!-- nur bei Mixtapes: Kassette umdrehen -->
+      <button id="deck-flip" class="btn btn-small deck-flip hidden">↻ Umdrehen</button>
       <div class="stack-row">
         <span class="stack-label">Stapel</span>
         <div id="stack-list" class="stack-list"></div>
@@ -159,10 +167,14 @@
             <button type="button" data-photo="">Mit Streifen</button>
           </div>
         </div>
-        <label class="field">Songtitel
+        <label class="field"><span id="edit-title-label">Songtitel</span>
           <input id="edit-title" type="text" maxlength="80" autocomplete="off">
         </label>
-        <label class="field">YouTube-Link
+        <div id="edit-mix" class="hidden">
+          <div class="field-label">Songs</div>
+          <button id="edit-songs" class="btn btn-small" type="button">Songs ändern</button>
+        </div>
+        <label id="edit-url-field" class="field">YouTube-Link
           <input id="edit-url" type="url" inputmode="url" autocomplete="off">
         </label>
       </div>
@@ -221,6 +233,10 @@
     <div id="dlg-new" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="new-h">
       <div class="modal-card">
         <h2 id="new-h">Neue Kassette bespielen</h2>
+        <div class="seg art-wahl" role="radiogroup" aria-label="Art der Kassette">
+          <button type="button" aria-pressed="true"><b>Normal</b><span>ein Song</span></button>
+          <button id="new-mix" type="button" aria-pressed="false"><b>Playlist</b><span>viele Songs</span></button>
+        </div>
         <label class="field">YouTube-Link
           <input id="new-url" type="url" inputmode="url" placeholder="https://youtu.be/…" autocomplete="off">
         </label>
@@ -232,6 +248,63 @@
           <button id="new-cancel" class="btn btn-ghost">Abbrechen</button>
           <button id="new-go" class="btn btn-primary">Gestalten →</button>
         </div>
+      </div>
+    </div>
+
+    <!-- Mixtape bespielen: Songs der eigenen Kassetten auf Seite A und B legen -->
+    <div id="dlg-mix" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="mix-h">
+      <div class="modal-card mix-karte" data-reiter="wahl">
+        <div class="mix-oben">
+          <h2 id="mix-h">Neue Kassette</h2>
+          <div id="mix-art" class="seg art-wahl" role="radiogroup" aria-label="Art der Kassette">
+            <button id="mix-normal" type="button" aria-pressed="false">Normal</button>
+            <button type="button" aria-pressed="true">Playlist</button>
+          </div>
+        </div>
+        <!-- breit: links aussuchen, rechts die Kassette; am Handy schalten die Reiter um -->
+        <div class="mix-mitte">
+          <div id="mix-seiten" class="mix-seiten" role="radiogroup" aria-label="Seite">
+            <button type="button" data-seite="0"><b>Seite A</b><span></span><i><u></u></i></button>
+            <button type="button" data-seite="1"><b>Seite B</b><span></span><i><u></u></i></button>
+          </div>
+          <div id="mix-reiter" class="mix-reiter" role="tablist">
+            <button type="button" role="tab" data-reiter="wahl">Songs aussuchen</button>
+            <button type="button" role="tab" data-reiter="band">Reihenfolge</button>
+          </div>
+          <div class="mix-wahl">
+            <div id="mix-quelle" class="mix-quelle"></div>
+            <div class="mix-linkbox">
+              <div class="mix-kopf"><span>Per YouTube-Link</span></div>
+              <div id="mix-links"></div>
+              <button id="mix-link-mehr" class="mix-link-mehr" type="button">＋ noch ein Link</button>
+            </div>
+          </div>
+          <div id="mix-band" class="mix-band" aria-label="Songs auf dieser Seite"></div>
+        </div>
+        <p id="mix-status" class="status" role="status"></p>
+        <div class="btn-row">
+          <button id="mix-cancel" class="btn btn-ghost">Abbrechen</button>
+          <button id="mix-done" class="btn btn-primary">Fertig</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mixtape verschicken -->
+    <div id="dlg-share" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="share-h">
+      <div class="modal-card">
+        <h2 id="share-h">Mixtape verschicken</h2>
+        <p class="status">Du bekommst einen Link. Wer ihn öffnet, packt die Kassette aus und kann sie direkt anhören.</p>
+        <label class="field">Von
+          <input id="share-von" type="text" maxlength="30" placeholder="dein Name (kann leer bleiben)" autocomplete="off">
+        </label>
+        <p id="share-foto" class="status hidden">Das Foto auf dem Etikett ist zu groß für einen Link und wird nicht mitgeschickt.</p>
+        <div class="btn-row">
+          <button id="share-send" class="btn btn-primary">Teilen …</button>
+          <a id="share-wa" class="btn btn-primary" target="_blank" rel="noopener">WhatsApp</a>
+          <button id="share-copy" class="btn">Link kopieren</button>
+        </div>
+        <input id="share-link" class="hidden" type="text" readonly aria-label="Link zum Mixtape">
+        <button id="share-done" class="btn btn-ghost share-done">Schließen</button>
       </div>
     </div>
 

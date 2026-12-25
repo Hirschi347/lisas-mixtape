@@ -259,7 +259,7 @@ export class YTPlayer {
     const p = this._pending;
     this._pending = null;
     if (!p) return;
-    if (p.load) this.load(p.load.videoId, { autoplay: p.load.autoplay });
+    if (p.load) this.load(p.load.videoId, { autoplay: p.load.autoplay, start: p.load.start });
     if (p.seek != null) this.seekTo(p.seek);
     if (p.action === 'play') this.play();
     else if (p.action === 'pause') this.pause();
@@ -321,8 +321,8 @@ export class YTPlayer {
     if (set) set.delete(fn);
   }
 
-  /** autoplay → loadVideoById, sonst cueVideoById */
-  load(videoId, { autoplay = false } = {}) {
+  /** autoplay → loadVideoById, sonst cueVideoById; start = Sekunde, an der es losgeht */
+  load(videoId, { autoplay = false, start = 0 } = {}) {
     if (typeof arguments[1] === 'boolean') autoplay = arguments[1]; // auch load(id, true) erlauben
     this.videoId = videoId;
     this._soll = !!autoplay; // soll gerade gespielt werden? (für den stillen Neuversuch)
@@ -330,13 +330,13 @@ export class YTPlayer {
     this._lastDuration = 0;
     if (!this._isReady) {
       // letzter load gewinnt; ein vorher gepuffertes play/pause verfällt
-      this._pending = { load: { videoId, autoplay }, action: null, seek: null };
+      this._pending = { load: { videoId, autoplay, start }, action: null, seek: null };
       this.retry();
       return;
     }
     try {
-      if (autoplay) this.player.loadVideoById({ videoId, startSeconds: 0 });
-      else this.player.cueVideoById({ videoId, startSeconds: 0 });
+      if (autoplay) this.player.loadVideoById({ videoId, startSeconds: start });
+      else this.player.cueVideoById({ videoId, startSeconds: start });
     } catch (e) { console.error(e); }
   }
 
